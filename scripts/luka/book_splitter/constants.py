@@ -6,6 +6,26 @@ import re
 import unicodedata
 from typing import Any
 
+# Chinese characters (CJK Unified Ideographs and Extension A, after NFKC) for slugs and title matching
+CJK_FILENAME_CHARS = "\u3400-\u4dbf\u4e00-\u9fff"
+_CJK_RUN_RE = re.compile(f"[{CJK_FILENAME_CHARS}]+")
+_CJK_INNER_SPACE_RE = re.compile(f"(?<=[{CJK_FILENAME_CHARS}])\\s+(?=[{CJK_FILENAME_CHARS}])")
+# Chinese numerals as used in chapter labels (第十二章, 第三篇, 壹、): digits, simplified/traditional and financial forms
+_ZH_NUM = r"[0-9０-９一二三四五六七八九十百千零〇两兩壹贰貳叁參肆伍陆陸柒捌玖拾]+"
+_ZH_CHAPTER = rf"第\s*{_ZH_NUM}\s*(?:章|篇|编|編|部分|部|卷|讲|講|课|課|单元|單元)"
+_ZH_PART = rf"第\s*{_ZH_NUM}\s*(?:篇|编|編|部分|部|卷)"
+_ZH_APPENDIX = r"附\s*[录錄]"
+_ZH_TOC = r"[总總]?\s*目\s*[录錄次]"
+_ZH_PREFACE = (
+    r"(?:《[^》]{1,40}》\s*)?(?:[总總]\s*|自\s*|代\s*|再版\s*|丛书\s*|叢書\s*|译者\s*|譯者\s*)?"
+    r"(?:前\s*言|序\s*言|序(?=\s*[一二三四五六七八九十0-9]?\s*$))"
+)
+_ZH_REFERENCES = r"(?:主要)?(?:参\s*考\s*文\s*献|參\s*考\s*文\s*獻|参考书目|參考書目|引用文献|引用文獻|文献|文獻)"
+_ZH_BACK = (
+    rf"{_ZH_APPENDIX}|{_ZH_REFERENCES}\s*$|索\s*引|[后後]\s*[记記]|致\s*[谢謝]|[谢謝]\s*[辞辭]|鸣\s*谢|鳴\s*謝|"
+    r"术语表|術語表|名词解释|名詞解釋|名词索引|名詞索引|附\s*[表图圖]\s*$|作者简介|作者簡介"
+)
+
 # Generous hard caps for high reliability while keeping token usage tightly bounded
 MAX_SPLIT_PAGES = 3000  # safety ceiling for book splitting (0 disables in Python dev calls)
 DEFAULT_MAX_CHAPTER_PAGES = 100
@@ -48,7 +68,8 @@ MAX_BOOKMARK_SNAP_UNIQUE_PAGES = 250  # unique page-parse budget in _snap_off_by
 MAX_SPEC_JSON_BYTES = 10 * 1024 * 1024  # 10 MB hard cap for --spec files
 
 _TOC_HEADING_RE = re.compile(
-    r"(?:^|\b)(?:table\s+of\s+contents?|brief\s+contents?|detailed\s+contents?|contents|mục\s+lục|muc\s+luc)(?:\b|$)",
+    r"(?:^|\b)(?:table\s+of\s+contents?|brief\s+contents?|detailed\s+contents?|contents|mục\s+lục|muc\s+luc)(?:\b|$)|"
+    rf"^\s*{_ZH_TOC}\s*$",
     re.IGNORECASE,
 )
 _TOC_TABLE_HEADER_RE = re.compile(
@@ -62,11 +83,13 @@ _NON_TOC_LIST_RE = re.compile(
     r"examples|algorithms|(?:code\s+)?listings|changes)|"
     r"errata|change\s+log|revision\s+history|document\s+history|record\s+of\s+changes|summary\s+of\s+changes|"
     r"danh\s+mục\s+(?:hình|bảng|từ\s+viết\s+tắt))(?:\b|$)|"
+    r"^\s*(?:[图圖表]\s*(?:[表]\s*)?|插\s*[图圖]\s*|附\s*[图圖表]\s*|[图圖]\s*[表]\s*)目\s*[录錄次]|"
     r"^\s*(?:figures|tables|boxes|illustrations|maps|charts|graphs|diagrams|plates)\s*$",
     re.IGNORECASE,
 )
 _TOC_STOP_PROSE_HEAD_RE = re.compile(
-    r"^\s*(?:preface|foreword|acknowledg(?:e)?ments?|executive\s+summary|introduction|abbreviations(?:\s+and\s+acronyms)?)\s*$",
+    r"^\s*(?:preface|foreword|acknowledg(?:e)?ments?|executive\s+summary|introduction|abbreviations(?:\s+and\s+acronyms)?)\s*$|"
+    rf"^\s*(?:{_ZH_PREFACE}|摘\s*要|中文摘要|英文摘要|引\s*言|[导導]\s*言|[绪緒]\s*[论論]|致\s*[谢謝]|誌\s*謝)\s*$",
     re.IGNORECASE,
 )
 _STRICT_ROMAN_PAGE_PAT = (
@@ -84,13 +107,14 @@ _TOC_LINE_TRAILING_PAGE_RE = re.compile(
     re.IGNORECASE,
 )
 _TOC_LINE_LEADING_PAGE_RE = re.compile(
-    rf"^(?P<page>\d{{1,4}}|{_STRICT_ROMAN_PAGE_PAT})\s++(?P<tail>[\"'“‘«]?[A-Za-zÀ-Ỹ][^\n]{{2,}})$",
+    rf"^(?P<page>\d{{1,4}}|{_STRICT_ROMAN_PAGE_PAT})\s++(?P<tail>[\"'“‘«《]?[A-Za-zÀ-Ỹ{CJK_FILENAME_CHARS}][^\n]{{2,}})$",
     re.IGNORECASE,
 )
 _BARE_TOC_STRUCTURAL_LABEL_RE = re.compile(
     rf"^(?:\d{{1,3}}[.)]\s++)?"
     rf"(?:chapter|ch\.|part|unit|section|book|module|lesson|appendix|annex|volume|vol\.|phần|chương)"
-    rf"\s++(?:\d{{1,3}}|{_STRICT_ROMAN_PAGE_PAT}|[A-Z])\.?\s*+$",
+    rf"\s++(?:\d{{1,3}}|{_STRICT_ROMAN_PAGE_PAT}|[A-Z])\.?\s*+$|"
+    rf"^{_ZH_CHAPTER}\s*$",
     re.IGNORECASE,
 )
 _RUNNING_TOC_HEADER_RE = re.compile(
@@ -104,14 +128,16 @@ _MONTH_YEAR_TAIL_RE = re.compile(
     r",?\s+(?:1[89]\d{2}|20\d{2})\s*$",
     re.IGNORECASE,
 )
-_WEAK_TOC_HEAD_END_RE = re.compile(r"[=+\-,({\[<>]$")
+_WEAK_TOC_HEAD_END_RE = re.compile(r"[=+\-,({\[<>，、；：。！？]$")
+# A Chinese sentence or clause that ends in this punctuation before a number is prose with a footnote mark, not a TOC row
+_CJK_PROSE_END_RE = re.compile(r"[，、；：。！？」』]$")
 _TOC_DOTTED_RE = re.compile(r"(?:\.{3,}|·{3,}|-{3,}|–{3,}|—{3,}|_{3,}|…{2,}|\ufffd{3,})")
 _LONG_DOT_LEADER_RE = re.compile(
     r"(?:(?:\. ?){4,}|(?:· ?){4,}|(?:- ?){4,}|(?:– ?){4,}|(?:— ?){4,}|(?:_ ?){4,}|…{2,}|(?:\ufffd ?){3,})"
 )
 _WORD_NUM_PAT = r"(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
 _PART_LABEL_RE = re.compile(
-    rf"^(?:part|phần|phan|book|section)\s+(?:[ivxlcdm]+|\d+|{_WORD_NUM_PAT})\b",
+    rf"^(?:part|phần|phan|book|section)\s+(?:[ivxlcdm]+|\d+|{_WORD_NUM_PAT})\b|^{_ZH_PART}",
     re.IGNORECASE,
 )
 _SECTION_LABEL_RE = re.compile(
@@ -134,20 +160,22 @@ _AUX_BOOKMARK_CONTAINER_RE = re.compile(
     re.IGNORECASE,
 )
 _BARE_SPLIT_CHAPTER_LABEL_RE = re.compile(
-    rf"^(?:chapter|ch\.|chương|chuong|appendix|annex)\s+(?:\d+|[A-Z]|[ivxlcdm]+|{_WORD_NUM_PAT})\.?\s*$",
+    rf"^(?:chapter|ch\.|chương|chuong|appendix|annex)\s+(?:\d+|[A-Z]|[ivxlcdm]+|{_WORD_NUM_PAT})\.?\s*$|"
+    rf"^(?:{_ZH_CHAPTER}|{_ZH_APPENDIX}\s*{_ZH_NUM}?)\s*$",
     re.IGNORECASE,
 )
 _BARE_ROMAN_PART_RE = re.compile(
     r"^(?P<rom>(?:X{1,3}(?:IX|IV|V?I{0,3})?|IX|IV|VI{0,3}|I{1,3}))(?:[.:]|\s+[-–—])?\s+[A-ZÀ-Ỹ]"
 )
 _EXPLICIT_CHAPTER_OR_PART_RE = re.compile(
-    rf"^(?:chapter|ch\.|chương|chuong|part|phần|phan|unit|module)\s+(?:\d+|[ivxlcdm]+|{_WORD_NUM_PAT})\b",
+    rf"^(?:chapter|ch\.|chương|chuong|part|phần|phan|unit|module)\s+(?:\d+|[ivxlcdm]+|{_WORD_NUM_PAT})\b|^{_ZH_CHAPTER}",
     re.IGNORECASE,
 )
 _BARE_NUMBERED_CH1_RE = re.compile(r"^1(?:[.:]\s*|\s+)\S")
 _BODY_START_STOP_RE = re.compile(
     rf"^(?:chapter|ch\.|chương|chuong|part|phần|phan|unit|module)\s+(?:\d+|[ivxlcdm]+|{_WORD_NUM_PAT})\b|"
-    r"^\d+(?:\.|:)?\s+[A-ZÀ-Ỹ]|^introduction\s*$",
+    r"^\d+(?:\.|:)?\s+[A-ZÀ-Ỹ]|^introduction\s*$|"
+    rf"^{_ZH_CHAPTER}|^(?:[绪緒]\s*[论論]|[导導]\s*[论論言]|引\s*言)\s*$",
     re.IGNORECASE,
 )
 _CHAPTER_HEADING_RE = re.compile(
@@ -155,7 +183,9 @@ _CHAPTER_HEADING_RE = re.compile(
     rf"(?:\d+|[ivxlcdm]+|{_WORD_NUM_PAT})(?:\b|[:.\-\s])|"
     r"^(?:appendix|annex(?:es)?|phụ\s+lục|phu\s+luc)(?:\s+[a-z0-9]+)?(?:\b|[:.\-\s])|"
     r"^(?:preface|foreword|introduction|epilogue|references|bibliography|index|glossary|"
-    r"lời\s+nói\s+đầu|lời\s+mở\s+đầu|tài\s+liệu\s+tham\s+khảo|chỉ\s+mục)\s*$",
+    r"lời\s+nói\s+đầu|lời\s+mở\s+đầu|tài\s+liệu\s+tham\s+khảo|chỉ\s+mục)\s*$|"
+    rf"^{_ZH_CHAPTER}|^{_ZH_APPENDIX}|^[壹贰貳叁參肆伍陆陸柒捌玖拾]+\s*[、．.]|^[一二三四五六七八九十]+\s*、|"
+    rf"^(?:{_ZH_PREFACE}|引\s*言|[导導]\s*[言论論]|[绪緒]\s*[论論]|[结結]\s*[语語论論]|{_ZH_REFERENCES}|索\s*引|[后後]\s*[记記])\s*$",
     re.IGNORECASE,
 )
 _BACK_MATTER_RE = re.compile(
@@ -167,17 +197,18 @@ _BACK_MATTER_RE = re.compile(
     r"colophon|back\s*cover|"
     r"(?:photo|image|figure|illustration)\s+credits|versioning\s+history|links\s+for\s+print(?:\s+edition)?|"
     r"phụ\s+lục|tài\s+liệu\s+tham\s+khảo|chỉ\s+mục|thuật\s+ngữ)\b|"
-    r"^\d+[.:]?\s+(?:references|bibliography|glossary|index)\s*$",
+    r"^\d+[.:]?\s+(?:references|bibliography|glossary|index)\s*$|"
+    rf"^(?:{_ZH_BACK})",
     re.IGNORECASE,
 )
-_BARE_APPENDIX_TITLE_RE = re.compile(r"^appendi(?:x|ces|xes)\s*$", re.IGNORECASE)
-_BARE_WRAPPER_BACK_RE = re.compile(r"^(?:appendi(?:x|ces|xes)|annex(?:es)?|back\s+matter)\s*$", re.IGNORECASE)
+_BARE_APPENDIX_TITLE_RE = re.compile(rf"^(?:appendi(?:x|ces|xes)|{_ZH_APPENDIX})\s*$", re.IGNORECASE)
+_BARE_WRAPPER_BACK_RE = re.compile(rf"^(?:appendi(?:x|ces|xes)|annex(?:es)?|back\s+matter|{_ZH_APPENDIX})\s*$", re.IGNORECASE)
 _BACK_WRAPPER_UNWRAP_RE = re.compile(
-    r"^(?:appendi(?:x|ces|xes)|annex(?:es)?|back\s+matter|dissenting\s+statements?)\s*$",
+    rf"^(?:appendi(?:x|ces|xes)|annex(?:es)?|back\s+matter|dissenting\s+statements?|{_ZH_APPENDIX})\s*$",
     re.IGNORECASE,
 )
 _EXPLICIT_APPENDIX_CHILD_RE = re.compile(
-    r"^(?:(?i:appendix|annex)\s+[A-Za-z0-9]+|[A-Z][.:]\s+\S|[IVXLCDM]+[.:]\s+\S)"
+    rf"^(?:(?i:appendix|annex)\s+[A-Za-z0-9]+|[A-Z][.:]\s+\S|[IVXLCDM]+[.:]\s+\S|{_ZH_APPENDIX}\s*(?:{_ZH_NUM}|[A-Za-z]))"
 )
 _BACK_MATTER_INDEX_SUFFIX_RE = re.compile(r"^[A-Za-zÀ-Ỹ].*\bindex(?:es)?$", re.IGNORECASE)
 _BACK_MATTER_LIST_RE = re.compile(
@@ -185,7 +216,9 @@ _BACK_MATTER_LIST_RE = re.compile(
     re.IGNORECASE,
 )
 _BACK_MATTER_ABOUT_AUTHOR_RE = re.compile(r"^about\s+(?:the\s+)?authors?\b", re.IGNORECASE)
-_BACK_MATTER_TRAILING_ACK_RE = re.compile(r"^acknowledg(?:e)?ments?\b", re.IGNORECASE)
+_BACK_MATTER_TRAILING_ACK_RE = re.compile(
+    r"^acknowledg(?:e)?ments?\b|^(?:致\s*[谢謝]|[谢謝]\s*[辞辭]|誌\s*謝|鸣\s*谢|鳴\s*謝)", re.IGNORECASE
+)
 _BACK_MATTER_TRAILING_CONTRIBUTORS_RE = re.compile(
     r"^(?:contributors?|collaborators?|exhibition\s+credits)\b",
     re.IGNORECASE,
@@ -199,7 +232,8 @@ _CHAPTER_END_SECTION_RE = re.compile(
     r"^(?:exercises?|problems?|problem\s+sets?|review\s+questions?|study\s+questions?|"
     r"discussion\s+questions?|key\s+terms?|chapter\s+summary|summary|conclusions?|"
     r"further\s+reading|suggested\s+reading|bibliographical\s+(?:remarks?|notes?)|"
-    r"historical\s+notes?|notes\s+and\s+references?|references?\s+and\s+notes?)\s*$",
+    r"historical\s+notes?|notes\s+and\s+references?|references?\s+and\s+notes?|"
+    r"习\s*题|習\s*題|练\s*习|練\s*習|思考题|思考題|复习题|複習題|本章小结|本章小結|小\s*结|小\s*結|本章参考文献|本章參考文獻)\s*$",
     re.IGNORECASE,
 )
 _FRONT_MATTER_RE = re.compile(
@@ -214,6 +248,9 @@ _FRONT_MATTER_RE = re.compile(
     r"how\s+to\s+use|(?:summary\s+of\s+|standard\s+)?notations?|abbreviations(?:\s+and\s+glossary)?|"
     r"commissioners?(?:\s+votes|\s+staff\s+list)?|"
     r"bìa|mục\s+lục|lời\s+nói\s+đầu|lời\s+tựa|lời\s+cảm\s+ơn)\b|"
+    rf"^(?:{_ZH_PREFACE}|{_ZH_TOC}|封\s*面|封\s*底|扉\s*[页頁]|版\s*[权權]|出版[说說]明|[编編]写[说說]明|編寫說明|[编編]者的[话話]|"
+    r"凡\s*例|[内內]容提要|[内內]容[简簡]介|摘\s*要|中文摘要|英文摘要|[关關][键鍵][词詞]|致\s*[谢謝]|誌\s*謝|[谢謝]\s*[辞辭]|"
+    r"[编編]委[会會]|口試委員(?:會)?審定書|[图圖]\s*目\s*[录錄]|表\s*目\s*[录錄]|插[图圖]目[录錄]|[缩縮]略[语語]|符[号號][说說]明)|"
     r"^distribution\s*$|"
     r"(?>^.*?creative\s+commons).*?\bpreface\s*$",
     re.IGNORECASE,
@@ -221,19 +258,20 @@ _FRONT_MATTER_RE = re.compile(
 _STRICT_ROMAN_PAGE_ONLY_RE = re.compile(rf"^{_STRICT_ROMAN_PAGE_PAT}$", re.IGNORECASE)
 _UTF16BE_HEX_PREFIX_RE = re.compile(r"<FEFF([0-9A-Fa-f]*)>", re.IGNORECASE)
 _TOC_SELF_ENTRY_RE = re.compile(
-    r"^(?:table\s+of\s+contents?|brief\s+contents?|detailed\s+contents?|contents|mục\s+lục)\s*$",
+    rf"^(?:table\s+of\s+contents?|brief\s+contents?|detailed\s+contents?|contents|mục\s+lục|{_ZH_TOC})\s*$",
     re.IGNORECASE,
 )
 _TRAILING_BACK_MATTER_RESCUE_RE = re.compile(
-    r"^(?:bibliography|works\s+cited|references|index|(?:author|subject|name|general)\s+index)$",
+    r"^(?:bibliography|works\s+cited|references|index|(?:author|subject|name|general)\s+index)$|"
+    rf"^(?:{_ZH_REFERENCES}|索\s*引|名[词詞]索引|主[题題]索引)$",
     re.IGNORECASE,
 )
 _TRAILING_REFS_RESCUE_RE = re.compile(
-    r"^(?:bibliography|works\s+cited|references)$",
+    rf"^(?:bibliography|works\s+cited|references|{_ZH_REFERENCES})$",
     re.IGNORECASE,
 )
 _STANDALONE_PAGE_NUM_RE = re.compile(
-    r"^(?:page\s+|trang\s+|p\.?\s*)?[—–\-\|•·\[\(]*+\s*+(\d{1,4})\s*+[—–\-\|•·\]\)]*+$",
+    r"^(?:page\s+|trang\s+|p\.?\s*|第\s*)?[—–\-\|•·\[\(]*+\s*+(\d{1,4})\s*+(?:[页頁](?:\s*共\s*\d{1,4}\s*[页頁])?)?[—–\-\|•·\]\)]*+$",
     re.IGNORECASE,
 )
 _STANDALONE_ROMAN_PAGE_RE = re.compile(
@@ -368,15 +406,36 @@ def _normalize_text(text: str, *, strip_accents: bool = False) -> str:
     if strip_accents:
         s = "".join(ch for ch in unicodedata.normalize("NFKD", s) if not unicodedata.combining(ch))
     s = _NON_ALNUM_RE.sub(" ", s.lower())
+    # Chinese titles have no spaces ("第五章 颈部疾患" in the TOC, "第五章颈部疾患" on the page): join CJK runs, then
+    # spell each run as overlapping character pairs so token recall, containment and fuzzy matching work as for words.
+    s = _CJK_INNER_SPACE_RE.sub("", s)
+    s = _CJK_RUN_RE.sub(_cjk_pairs, s)
     return _WHITESPACE_RE.sub(" ", s).strip()
 
 
+def _cjk_pairs(m: re.Match[str]) -> str:
+    run = m.group(0)
+    if len(run) <= 2:
+        return f" {run} "
+    return " " + " ".join(run[i : i + 2] for i in range(len(run) - 1)) + " "
+
+
+def _is_match_token(tok: str) -> bool:
+    """Token worth matching a title on: 3+ characters, or a Chinese character pair."""
+    return len(tok) >= 3 or bool(_CJK_RUN_RE.match(tok))
+
+
+def _display_len(text: str) -> int:
+    """Printed width of `text` in Latin-letter units: a Chinese character is about two letters wide."""
+    return len(text) + sum(len(r) for r in _CJK_RUN_RE.findall(text))
+
+
 def _slugify_segment(text: str, max_len: int = 48) -> str:
-    """Create a clean, portable ASCII-friendly filename slug from a chapter title."""
+    """Create a clean, portable filename slug (ASCII plus Chinese characters) from a chapter title."""
     s = unicodedata.normalize("NFKC", text or "").strip()
     s = s.replace("đ", "d").replace("Đ", "D")
     s = "".join(ch for ch in unicodedata.normalize("NFKD", s) if not unicodedata.combining(ch))
-    s = re.sub(r"[^A-Za-z0-9]+", "_", s).strip("_").lower()
+    s = re.sub(rf"[^A-Za-z0-9{CJK_FILENAME_CHARS}]+", "_", s).strip("_").lower()
     if len(s) > max_len:
         s = s[:max_len].rstrip("_")
     return s or "section"

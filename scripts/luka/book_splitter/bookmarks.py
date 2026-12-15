@@ -23,6 +23,7 @@ from .constants import (
     _PART_LABEL_RE,
     _SECTION_LABEL_RE,
     _STOPWORDS,
+    _is_match_token,
     _WORD_INTERNAL_BOOKMARK_RE,
     _avg_entry_page_gap,
     _clean_bookmark_title,
@@ -586,7 +587,7 @@ def _cached_lines_match_heading(
     q_norm = _normalize_text(title, strip_accents=True)
     if not q_norm:
         return False
-    q_toks = [t for t in q_norm.split() if len(t) >= 3 and t not in _STOPWORDS] or q_norm.split()
+    q_toks = [t for t in q_norm.split() if _is_match_token(t) and t not in _STOPWORDS] or q_norm.split()
     is_plural_appendices = q_norm == "appendices"
 
     def _matches(y0n: float, raw_len: int, ln_norm: str, ln_set: frozenset[str]) -> bool:

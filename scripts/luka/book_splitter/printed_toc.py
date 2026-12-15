@@ -7,6 +7,7 @@ from typing import Any
 
 from .constants import (
     _BARE_TOC_STRUCTURAL_LABEL_RE,
+    _CJK_PROSE_END_RE,
     _LEADING_BULLET_RE,
     _LONG_DOT_LEADER_RE,
     _MONTH_YEAR_TAIL_RE,
@@ -27,6 +28,7 @@ from .constants import (
     TOC_SCAN_WINDOW,
     _clean_bookmark_title,
     _display_bbox,
+    _display_len,
     _normalize_pua_digits,
     _page_get_text_dict,
     _page_rotation_matrix,
@@ -93,6 +95,7 @@ def _group_frags_into_visual_rows(
                     len(head_txt) >= 2
                     and _TOC_PAGE_TOKEN_RE.match(last_txt)
                     and (gap_last >= 14.0 or rel_x0 >= 0.65 or has_dots)
+                    and (has_dots or not _CJK_PROSE_END_RE.search(head_txt))
                 ):
                     trailing_page = last_txt
                     is_right_aligned_page = True
@@ -627,7 +630,7 @@ def _score_row_subset(rows: list[dict[str, Any]], median_sz: float) -> tuple[flo
                 dotted_lines += 1
             if pg_str.isdigit():
                 trailing_ints.append(int(pg_str))
-        elif len(r["text"]) >= 75 and not r["text"].endswith((".", ":")):
+        elif _display_len(r["text"]) >= 75 and not r["text"].endswith((".", ":")):
             long_prose_lines += 1
 
     toc_lines = right_toc_lines + weak_toc_lines
@@ -755,7 +758,7 @@ def _score_toc_page(text: str) -> tuple[float, int, bool]:
                 pg_str = m.group("page")
                 if pg_str.isdigit():
                     trailing_ints.append(int(pg_str))
-        elif len(ln) >= 75 and not ln.endswith((".", ":")):
+        elif _display_len(ln) >= 75 and not ln.endswith((".", ":")):
             long_prose_lines += 1
 
     inc_pairs = sum(1 for i in range(len(trailing_ints) - 1) if 0 <= trailing_ints[i + 1] - trailing_ints[i] <= 250)

@@ -24,6 +24,9 @@ _WINDOWS_RESERVED_DEVICE_NAMES = frozenset(
 )
 _UNSAFE_OUT_FILENAME_CHARS_RE = re.compile(r'[\x00-\x1f\x7f$`|&;^%#<>"*?:]+')
 _MAX_OUTPUT_STEM_LEN = 72
+# Chinese characters (CJK Unified Ideographs and Extension A) stay in output filenames: there is no ASCII spelling
+# to fall back to, and dropping them would turn every Chinese-named PDF into the same bare `layout_vi.html`.
+CJK_FILENAME_CHARS = "\u3400-\u4dbf\u4e00-\u9fff"
 
 
 def _assert_no_ntfs_ads(raw_path: str, label: str) -> None:
@@ -60,12 +63,12 @@ def is_windows_reserved_name(segment: str) -> bool:
 
 
 def _transliterate_ascii_slug(text: str) -> str:
-    """Convert Unicode/Vietnamese text to clean ASCII filename stem without mangling diacritics into underscores."""
+    """Convert Unicode/Vietnamese text to a clean filename stem (ASCII plus Chinese characters) without mangling diacritics."""
     t = text.replace("đ", "d").replace("Đ", "D")
     t = unicodedata.normalize("NFKD", t)
     t = "".join(ch for ch in t if unicodedata.category(ch) != "Mn")
     t = _UNSAFE_OUT_FILENAME_CHARS_RE.sub("_", t)
-    t = re.sub(r"[^A-Za-z0-9._-]+", "_", t)
+    t = re.sub(rf"[^A-Za-z0-9._{CJK_FILENAME_CHARS}-]+", "_", t)
     t = re.sub(r"_+", "_", t)
     t = re.sub(r"-+", "-", t)
     return t.strip(" ._-")
@@ -83,7 +86,7 @@ def _truncate_word_boundary(stem: str, max_len: int) -> str:
 
 
 def sanitize_output_filename(path_obj: Path) -> tuple[Path, bool]:
-    """Sanitize the leaf filename into a friendly ASCII slug (no mangled diacritics, word-boundary max length)."""
+    """Sanitize the leaf filename into a friendly slug: ASCII plus Chinese characters, no mangled diacritics, word-boundary max length."""
     orig_name = path_obj.name
     if not orig_name:
         return path_obj, False

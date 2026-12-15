@@ -410,8 +410,9 @@ def _detect_fallback_headings(features: list[dict[str, Any]], body_size: float, 
     return found
 
 
-_TRAILING_BM_KEYWORDS = ("bibliography", "works cited", "references", "index")
-_TRAILING_REFS_KEYWORDS = ("bibliography", "works cited", "references")
+_ZH_REFS_KEYWORDS = ("参考文献", "參考文獻", "参考书目", "參考書目", "引用文献", "引用文獻")
+_TRAILING_BM_KEYWORDS = ("bibliography", "works cited", "references", "index", "索引", *_ZH_REFS_KEYWORDS)
+_TRAILING_REFS_KEYWORDS = ("bibliography", "works cited", "references", *_ZH_REFS_KEYWORDS)
 
 
 def _page_has_keywords(page: Any, keywords: tuple[str, ...]) -> bool:

@@ -9,6 +9,7 @@ from typing import Any
 from .constants import (
     _CHAPTER_END_SECTION_RE,
     _STOPWORDS,
+    _is_match_token,
     DEFAULT_MIN_CHAPTER_PAGES,
     _clean_bookmark_title,
     _display_bbox,
@@ -29,7 +30,7 @@ def _find_heading_y_norm(
     q_norm = _normalize_text(title, strip_accents=True)
     if not q_norm:
         return None
-    q_toks = [t for t in q_norm.split() if len(t) >= 3 and t not in _STOPWORDS] or q_norm.split()
+    q_toks = [t for t in q_norm.split() if _is_match_token(t) and t not in _STOPWORDS] or q_norm.split()
 
     if doc is not None and 1 <= page_num <= len(doc):
         pg = doc[page_num - 1]

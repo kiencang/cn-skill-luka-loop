@@ -39,17 +39,17 @@ python3 -B scripts/split_pdf_book.py inspect --pdf 'input/<ten_sach>.pdf' --plan
 
 ### A2. Phân tích Mục lục & Định vị Trang thật (`resolve` — chỉ khi đi qua Tầng 1)
 
-1. Đọc `toc_pages_text[]` từ A1, trích xuất trọn vẹn danh sách mục cấu trúc (chương chính, phần đầu/cuối có trong mục lục như `Appendix`, `References`, `Index`, và **cả tiểu mục `level: 2`** cho các chương có dấu hiệu dài trên `100` trang) vào `work/toc_chapters.json`:
+1. Đọc `toc_pages_text[]` từ A1, trích xuất trọn vẹn danh sách mục cấu trúc (chương chính, phần đầu/cuối có trong mục lục như `附录`, `参考文献`, `索引` (hoặc `Appendix`, `References`, `Index`), và **cả tiểu mục `level: 2`** cho các chương có dấu hiệu dài trên `100` trang) vào `work/toc_chapters.json`:
 
    ```json
    {
      "toc_pages": [5, 6, 7],
      "entries": [
-       {"label": "Chapter 1", "title": "Introduction", "printed_page": 1, "level": 1},
-       {"label": "Chapter 2", "title": "Deep Architectures", "printed_page": 45, "level": 1},
-       {"label": "2.1", "title": "Convolutional Layers", "printed_page": 45, "level": 2},
-       {"label": "2.2", "title": "Attention Mechanisms", "printed_page": 102, "level": 2},
-       {"label": "References", "title": "References", "printed_page": 210, "level": 1}
+       {"label": "第一章", "title": "绪论", "printed_page": 1, "level": 1},
+       {"label": "第二章", "title": "深度网络结构", "printed_page": 45, "level": 1},
+       {"label": "2.1", "title": "卷积层", "printed_page": 45, "level": 2},
+       {"label": "2.2", "title": "注意力机制", "printed_page": 102, "level": 2},
+       {"label": "参考文献", "title": "参考文献", "printed_page": 210, "level": 1}
      ]
    }
    ```

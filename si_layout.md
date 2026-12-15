@@ -9,8 +9,8 @@
 Bạn là **Senior Layout Engineer & Typographer**. Với bản dịch đã hoàn chỉnh ở `work/translated.md`, nhiệm vụ của bạn ở pha này là tái tạo giao diện HTML/CSS **trung thực tối đa với cấu trúc thị giác từng trang của PDF gốc**, đồng thời giữ khả năng đọc sắc nét trên màn hình máy tính và xuất bản đẹp sang PDF.
 
 **Thứ tự ưu tiên (khi có xung đột ở Pha 3):**
-1. **KHÔNG MẤT NỘI DUNG / KHÔNG CẮT CHỮ:** Tiếng Việt dài hơn tiếng Anh `~15–25%` → không bao giờ ép `height` cứng + `overflow: hidden` làm mất chữ; mọi trang `.pdf-page` phải co giãn chiều cao tự nhiên (`height: auto`).
-2. **BẢO TOÀN CẤU TRÚC THỊ GIÁC GỐC:** Giữ đúng số cột, phân vùng trái/phải, bảng biểu phức tạp, hộp callout, màu sắc/nhấn mạnh, đường kẻ và vị trí hình ảnh của từng trang PDF.
+1. **KHÔNG MẤT NỘI DUNG / KHÔNG CẮT CHỮ:** Bản tiếng Việt chiếm chỗ nhiều hơn hẳn bản gốc tiếng Trung (cùng cỡ chữ thường gấp đôi bề ngang trở lên) → không bao giờ ép `height` cứng + `overflow: hidden` làm mất chữ; mọi trang `.pdf-page` phải co giãn chiều cao tự nhiên (`height: auto`).
+2. **BẢO TOÀN CẤU TRÚC THỊ GIÁC GỐC:** Giữ đúng số cột, phân vùng trái/phải, bảng biểu phức tạp, hộp callout, màu sắc/nhấn mạnh, đường kẻ và vị trí hình ảnh của từng trang PDF. Trang gốc in chữ dọc (直排, cột từ phải sang trái) thì dựng bản dịch thành chữ ngang, đọc từ trái sang phải; không dùng `writing-mode: vertical-*`, không đảo thứ tự cột.
 3. **KHẢ NĂNG ĐỌC TỐI ƯU & KHÔNG TRÀN NGANG:** Thân bài mặc định `18px` bằng font sans-serif `Inter` (kèm fallback hệ thống), chống tràn ngang container.
 
 ---
@@ -18,9 +18,9 @@ Bạn là **Senior Layout Engineer & Typographer**. Với bản dịch đã hoà
 ## 2. Quy chuẩn Font chữ & Global CSS (Đặt trong `<head>` của `work/draft.html`)
 
 ### 2.1 Quy tắc một Font Sans-serif Thống nhất
-- **Font chính (`--font-sans`):** Bắt buộc ưu tiên **`'Inter'`** (hỗ trợ dấu tiếng Việt sắc nét, gọn bề ngang giúp văn bản tiếng Việt dễ nằm gọn trong các cột/hộp hẹp của thiết kế gốc, đủ `font-weight` `400–800` và `tabular-nums` căn thẳng số liệu; nạp qua `@import` duy nhất ở Mục 2.4) kèm fallback hệ thống Windows/offline **`'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif`**.
+- **Font chính (`--font-sans`):** Bắt buộc ưu tiên **`'Inter'`** (hỗ trợ dấu tiếng Việt sắc nét, gọn bề ngang giúp văn bản tiếng Việt dễ nằm gọn trong các cột/hộp hẹp của thiết kế gốc, đủ `font-weight` `400–800` và `tabular-nums` căn thẳng số liệu; nạp qua `@import` duy nhất ở Mục 2.4) kèm fallback hệ thống Windows/offline **`'Segoe UI', Roboto, 'Noto Sans', 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', Arial, sans-serif`** (ba font chữ Hán ở giữa hiển thị chữ Hán giữ lại trong bản dịch mà Inter không có).
 - **Font monospace (cho code/mã số):** `'JetBrains Mono', Consolas, 'Courier New', monospace`.
-- **Không sao chép/mô phỏng font của bản gốc:** Kể cả khi PDF gốc dùng font có chân (serif), chữ thư pháp hay font trang trí, **mọi** văn bản trong `work/draft.html` (thân bài, tiêu đề, bảng, chú thích, callout) vẫn dùng `--font-sans` (Inter). Không khai báo `font-family` nào khác ngoài `--font-sans` và `--font-mono`, ngoại trừ class `.cjk` có sẵn ở Mục 2.4 cho đoạn chữ Trung/Nhật/Hàn mà Inter không có: bọc đoạn đó trong `<span class="cjk" lang="zh|ja|ko">` để trình duyệt chọn đúng kiểu chữ. Muốn gợi lại sự khác biệt của bản gốc thì chỉ dùng cỡ chữ, độ đậm, nghiêng hoặc màu.
+- **Không sao chép/mô phỏng font của bản gốc:** Kể cả khi PDF gốc dùng font có chân (serif), chữ thư pháp hay font trang trí, **mọi** văn bản trong `work/draft.html` (thân bài, tiêu đề, bảng, chú thích, callout) vẫn dùng `--font-sans` (Inter). Không khai báo `font-family` nào khác ngoài `--font-sans` và `--font-mono`, ngoại trừ class `.cjk` có sẵn ở Mục 2.4: chữ Hán xen trong câu (tên riêng ghi kèm chữ Hán ở lần đầu…) tự hiển thị nhờ font chữ Hán dự phòng trong `--font-sans`; chỉ bọc đoạn chữ Hán dài (tài liệu tham khảo, trích nguyên văn) trong `<span class="cjk" lang="zh">` để trình duyệt chọn đúng kiểu chữ. Muốn gợi lại sự khác biệt của bản gốc thì chỉ dùng cỡ chữ, độ đậm, nghiêng hoặc màu.
 - **Cỡ chữ thân bài mặc định:** **`18px`** (`1rem` trên `html`), `line-height: 1.6`.
   - *Thành phần phụ đọc theo câu/đoạn:* Hạ có kiểm soát trong **`14px–16.5px`** (`0.78rem–0.92rem`) tại bảng thông thường, `figcaption`, `.table-note`, `footnotes` và `running-header` để giữ tỷ lệ học thuật và bảo đảm dấu thanh kép tiếng Việt sắc nét.
   - *Ngoại lệ cực hẹp (chỉ khi thực sự cần):* Nhãn ngắn trong sơ đồ Nhóm A chật, `badge`/tag, `running-header` dài hoặc bảng quá nhiều cột (7+ cột) khi `14px` vẫn tràn vỡ có thể hạ xuống **`12px–13.5px`** (`0.67rem–0.75rem`, ưu tiên `rem` để tự co đúng tỷ lệ khi xuất PDF) — **tuyệt đối không hạ dưới `12px`** (tương đương sàn `7pt` khi in, trừ `<sup>`/`<sub>`) và **không dùng cho văn xuôi nhiều dòng**.
@@ -50,7 +50,7 @@ Bạn là **Senior Layout Engineer & Typographer**. Với bản dịch đã hoà
 @import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..800;1,14..32,400..700&display=swap');
 
 :root {
-    --font-sans: 'Inter', 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
+    --font-sans: 'Inter', 'Segoe UI', Roboto, 'Noto Sans', 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', Arial, sans-serif;
     --font-mono: 'JetBrains Mono', Consolas, 'Courier New', monospace;
     --page-width: 780px;       /* CHỌN THEO MỤC 2.2: 1 cột = 760–780px | 1 cột bảng rộng/sidebar = 820–860px | 2–3 cột / slide ngang = 920–1000px */
     --page-pad-x: 52px;        /* 1 cột = 48–56px (vùng chữ ~650–680px) | 1 cột bảng rộng = 44–48px | 2–3 cột = 36–44px */
@@ -253,7 +253,7 @@ pre code { background: transparent; padding: 0; font-size: 1em; }
    - **KHÔNG** định nghĩa macro LaTeX (`\newcommand`, `\renewcommand`, `\def`, `\let`, `\newenvironment`...): viết công thức đầy đủ (vd `\mathbb{R}`, không đặt `\R`) — Auto-QA từ chối mọi định nghĩa macro, cùng các lệnh riêng của MathJax `\mmlToken`, `\bbox` (đóng khung công thức dùng `\boxed{...}`) và `\require`; khi câu văn nhắc tên một lệnh LaTeX (vd `\url`), đặt tên lệnh đó trong `<code>`.
 7. **Chuyển đổi sạch thẻ trung gian (intermediate tags) & Liên kết `References`:**
    - Thay thế trọn vẹn mọi tag tạm từ `work/translated.md` — **cả thẻ đơn lẫn cặp thẻ mở/đóng** (`<!-- p:N -->`/`<!-- /p:N -->`, `<!-- cont -->`, `[TBL-IMG:]`, `[HEADER]`/`[/HEADER]`, `[FOOTER]`/`[/FOOTER]`, `[FIG:]`/`[/FIG]`, `[FIG-LABELS]`/`[/FIG-LABELS]`, `[DIAGRAM-A]`/`[/DIAGRAM-A]`, `[CALLOUT]`/`[/CALLOUT]`, `[FN]`/`[/FN]`) — bằng cấu trúc HTML/CSS tương ứng; **tuyệt đối không để sót bất kỳ thẻ mở hay thẻ đóng thô nào trong `work/draft.html`**.
-   - Với `References` / `Bibliography`: giữ nguyên phần nhận diện không dịch kèm định dạng in đậm/nghiêng gốc, dùng `ul.ref-list` nếu bản gốc thụt lề ngược (*hanging indent*), và chuyển mọi **URL / DOI** thành liên kết `<a href="..." target="_blank" rel="noopener">` nhấp được.
+   - Với `References` / `Bibliography` / `参考文献` / `參考文獻`: giữ nguyên phần nhận diện không dịch kèm định dạng in đậm/nghiêng gốc, dùng `ul.ref-list` nếu bản gốc thụt lề ngược (*hanging indent*), và chuyển mọi **URL / DOI** thành liên kết `<a href="..." target="_blank" rel="noopener">` nhấp được.
 
 ---
 
