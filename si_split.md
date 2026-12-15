@@ -77,7 +77,7 @@ python3 -B scripts/split_pdf_book.py resolve --pdf 'input/<ten_sach>.pdf' --spec
    {
      "parts": [
        {"name": "00_front_matter", "title": "Front Matter", "start_page": 1, "end_page": 16},
-       {"name": "01_chapter_1_introduction", "title": "Chapter 1: Introduction", "start_page": 17, "end_page": 54}
+       {"name": "01_第一章_绪论", "title": "第一章 绪论", "start_page": 17, "end_page": 54}
      ]
    }
    ```
