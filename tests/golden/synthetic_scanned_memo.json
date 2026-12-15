@@ -1,0 +1,25 @@
+{
+  "manifest": {
+    "pdf": "synthetic_scanned_memo.pdf",
+    "dpi": 180,
+    "total_pages": 2,
+    "scanned_pages": [
+      1,
+      2
+    ],
+    "manual_crop_pages": [],
+    "figures": []
+  },
+  "stdout_manifest": {
+    "pdf": "synthetic_scanned_memo.pdf",
+    "dpi": 180,
+    "total_pages": 2,
+    "scanned_pages": [
+      1,
+      2
+    ],
+    "manual_crop_pages": [],
+    "figures": []
+  },
+  "png_sha256": {}
+}

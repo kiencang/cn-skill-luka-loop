@@ -1,0 +1,48 @@
+# Line endings: the repository and every working copy (Windows, Linux, CI) use LF,
+# regardless of each machine's core.autocrlf setting.
+* text=auto eol=lf
+
+# Windows batch files must keep CRLF (cmd.exe can mis-parse labels/blocks with LF).
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binary files: never touch line endings or diff them as text.
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.exe binary
+*.dll binary
+*.pyd binary
+*.zip binary
+*.7z binary
+*.gz binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+
+# Excluded from GitHub's auto-generated "Source code" archives.
+images export-ignore
+images/** export-ignore
+demo export-ignore
+demo/** export-ignore
+.gitattributes export-ignore
+.editorconfig export-ignore
+
+# Development-only files: kept in the repository, left out of the skill zip users upload to Gemini.
+tests export-ignore
+tests/** export-ignore
+.github export-ignore
+.github/** export-ignore
+.gitignore export-ignore
+ruff.toml export-ignore
+dev export-ignore
+dev/** export-ignore
+AGENTS.md export-ignore
+CLAUDE.md export-ignore
+# The full changelog lives on GitHub; the skill zip carries only version.txt.
+CHANGELOG.md export-ignore

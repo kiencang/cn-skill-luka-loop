@@ -1,0 +1,22 @@
+__pycache__/
+*.pyc
+.ruff_cache/
+.mypy_cache/
+work/
+artifacts/
+
+# Local virtual environment for running the tests
+.venv/
+
+# DocLayNet evaluation caches (dev/eval_doclaynet.py)
+.eval-cache/
+
+# Third-party copyrighted books used only for local testing: must never be uploaded
+no-upload-dev/
+
+# Local-only instructions for AI coding agents (kept on local machine, not on GitHub)
+AGENTS.md
+CLAUDE.md
+
+# Chinese sample PDFs used only for local testing (third-party copyright): must never be uploaded
+sample-data/

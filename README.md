@@ -1,0 +1,171 @@
+# cn-skill-luka-loop
+
+Skill cho Gemini Task giúp **dịch tài liệu PDF tiếng Trung (giản thể và phồn thể) sang tiếng Việt** mà vẫn giữ bố cục từng trang. Đây là bản tiếng Trung của [skill-luka-loop](https://github.com/kiencang/skill-luka-loop) (bản dịch Anh–Việt).
+
+**Link tải Skill**: [cn-skill-luka-loop.zip](https://github.com/kiencang/cn-skill-luka-loop/releases/latest/download/cn-skill-luka-loop.zip)
+
+Ưu điểm chính:
+- Đọc được cả chữ giản thể (简体) lẫn phồn thể (繁體), kể cả bản scan và sách in chữ dọc;
+- Chỉ dẫn dịch dành riêng cho tài liệu khoa học, học thuật tiếng Trung: tên người và địa danh phiên Hán Việt, tên nước ngoài trả về dạng gốc, quy đổi đúng `万`/`亿` và đơn vị đo truyền thống, thuật ngữ Đông y theo chuẩn Hán Việt;
+- Rất nhỏ gọn, dễ dùng với cả người không rành về công nghệ;
+- Tận dụng được ngưỡng miễn phí cao của Gemini, tài khoản trả phí hay miễn phí đều dùng được;
+- Bảo toàn định dạng tốt, bao gồm bố cục, hình ảnh & công thức toán học;
+- Có thể dịch liền mạch nguyên một cuốn lên đến 500 trang, giữ thuật ngữ thống nhất xuyên suốt.
+
+Lưu ý:
+- Skill không sửa chữ nằm bên trong ảnh: nhãn chữ trên hình được dịch và ghi ngay dưới hình;
+- Bản scan, nhất là sách cũ in chữ dọc, khó đọc hơn PDF có sẵn lớp chữ, nên chất lượng có thể thấp hơn và cần đối chiếu kỹ hơn;
+- Tốc độ dịch dao động trong khoảng 20 - 40s / trang, tùy mức độ phức tạp của nội dung.
+
+Câu lệnh cần biết:
+- `Dịch sang tiếng Việt.`: dịch giữ định dạng như bản gốc;
+- `Chia cuốn sách này thành các chương.`: chia tài liệu lớn thành các phần nhỏ hơn để dịch dần.
+
+## Task là cái gì vậy?
+Ngày 04/12/2026, Gemini Task mở rộng quy mô cho tất cả các kiểu tài khoản (bao gồm cả miễn phí), mà trước đây chỉ gói từ Gemini Pro (20$/tháng) trở lên mới có.
+
+Và một việc mà bạn có thể làm với Task (Nhiệm vụ) đó là dịch.
+
+Task cung cấp một máy tính ảo để người dùng có thể thực thi các công việc phức tạp gần tương tự trên chính máy cá nhân, do vậy chúng ta được cung cấp **sức mạnh lớn hơn** & **an toàn hơn**.
+
+Một khác biệt đáng kể nữa giữa Gemini Task và khung chat thông thường đó là khả năng hoàn thành nhiệm vụ ngay cả khi bạn tắt máy, vì nhiệm vụ được thực hiện riêng trên máy ảo của Gemini cho đến khi hoàn thành, không phụ thuộc vào việc chờ đợi câu trả lời như khung chat thông thường.
+
+Tiếp theo là các bước cần thao tác để nhập Skill cho Gemini, giúp bạn dịch các tài liệu khoa học từ tiếng Trung sang tiếng Việt dễ dàng hơn.
+
+## Video hướng dẫn
+Video dưới đây làm mẫu với bản Anh–Việt `skill-luka-loop`; các bước cài và dùng bản tiếng Trung giống hệt, chỉ khác tên tệp.
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=Wzdwne1zf5I">
+    <img src="https://img.youtube.com/vi/Wzdwne1zf5I/maxresdefault.jpg" alt="Video hướng dẫn cài và dùng skill-luka-loop (bản Anh–Việt)" width="640">
+  </a>
+   <br><em>Bấm vào ảnh để xem video hướng dẫn trên YouTube.</em>
+</p>
+
+## Bước 1: Truy cập trang chính thức
+Địa chỉ: [https://gemini.google.com/](https://gemini.google.com/)
+
+Click chọn **Tùy chỉnh** > **Kỹ năng** > **Tạo**
+<p align="center">
+  <img src="images/01.png" alt="Bước 1">
+   <br><em>Bước 1.</em>
+</p>
+
+## Bước 2: Click Tải lên > Chọn tệp
+Ở bước này bạn chọn tệp `cn-skill-luka-loop.zip` vừa tải xuống khi nãy.
+ 
+<p align="center">
+  <img src="images/02.png" alt="Bước 2">
+   <br><em>Bước 2.</em>
+</p>
+
+## Bước 3: Cuối cùng click `Tạo` để nhập Skill vào Gemini
+<p align="center">
+  <img src="images/03-01.png" alt="Bước 3">
+   <br><em>Bước 3.</em>
+</p>
+
+Bạn thấy thông báo: `Đã tạo kỹ năng` là OK. F5 lại trang bạn sẽ thấy skill đã được cài đặt.
+
+## Bước 4: Dịch với Skill đã nạp
+<p align="center">
+  <img src="images/04.png" alt="Bước 4">
+   <br><em>Bước 4.</em>
+</p>
+
+Bây giờ bạn vào mục `Nhiệm vụ` (Task) trên Gemini tải lên một file PDF và gõ: `Dịch sang tiếng Việt.` là nó sẽ tạo trang HTML bản dịch cho bạn. PS: HTML là định dạng web, mở được bằng bất kỳ trình duyệt nào (Chrome, Safari, Cốc Cốc, Firefox, v.v..).
+
+Khi xong, bạn có thể đọc bản dịch ngay trong luồng làm việc của Gemini Task, hoặc tải file `.html` về và mở bằng trình duyệt. Nếu cần bản PDF, dùng In (Ctrl+P) > Lưu thành PDF, tuy nhiên bản HTML vẫn thường có định dạng tốt hơn nhiều.
+
+Để Skill nạp nhanh hơn bạn có thể chỉ đích danh Skill cần dùng (vì một tài khoản có thể có nhiều Skill) bằng cách gõ `@` rồi chọn `cn-skill-luka-loop`.
+
+Đối với tài khoản Gemini trả phí, cách gọi Skill lại hơi khác, bạn có khu vực Task (hoặc tên cũ là Spark) riêng, phải click vào đó mới vào được (tài khoản miễn phí thì button chat và Task (Nhiệm vụ) nằm ngay giao diện chính). Sau khi vào Task, Skill được gọi bằng dấu `/` chứ không phải `@` (PS: tôi không hiểu vì sao Gemini lại thiết kế như vậy, kể ra mà chung cách sử dụng thì tốt hơn, chính tài khoản trả phí đang cần nhiều thao tác hơn mới vào được phần Task).
+
+<p align="center">
+  <img src="images/08.png" alt="Cách vào Task ở Gemini trả phí">
+   <br><em>Cách vào Task ở Gemini trả phí.</em>
+</p>
+
+## Cách chia một cuốn sách lớn thành các chương
+Nếu muốn chia một cuốn sách lớn thành các phần nhỏ hơn, bạn hãy gửi yêu cầu: `Chia cuốn sách này ra các chương`.
+
+<p align="center">
+  <img src="images/05.png" alt="Cuốn Algorithms của Giáo sư Jeff Erickson">
+   <br><em>Ví dụ chia cuốn Algorithms của Giáo sư Jeff Erickson thành các chương.</em>
+</p>
+
+Tính năng này đặc biệt hữu ích nếu bạn chỉ muốn dịch một hoặc vài chương cụ thể trong cuốn sách.
+
+Giới hạn dung lượng file PDF tải lên qua giao diện của Gemini Task ở thời điểm hiện tại là **45MB**. Nếu sách của mọi người lớn hơn dung lượng này, cách tốt nhất là chia nó ra, cách chia đơn giản nhất là bật file PDF bằng trình duyệt, nhấn Ctrl + P, rồi chọn khoảng trang muốn lấy.
+
+**Lưu ý**: Lượt đầu tiên xử lý, máy ảo của Gemini sẽ phải tải file Skill về nên sẽ hơi chậm, các lượt sau cùng phiên đó sẽ nhanh hơn.
+
+## Ngưỡng hay hạn mức sử dụng là gì?
+Mỗi tài khoản Gemini đều có ngưỡng sử dụng nhất định, bất kể là miễn phí hay trả phí. Mọi người có thể vào mục này để biết mình đã sử dụng bao nhiêu, và còn lại bao nhiêu:
+
+<p align="center">
+  <img src="images/07.png" alt="Ngưỡng hay hạn mức sử dụng là gì?">
+   <br><em>Xem hạn mức sử dụng của bạn.</em>
+</p>
+
+Có 2 thông tin:
+- Hạn mức sử dụng hiện tại: mỗi 5h nó lại làm mới, con số % cho biết bạn đang dùng bao nhiêu, và thời điểm nào thì được cấp lại;
+- Hạn mức hàng tuần: cái này thì phải một tuần Gemini mới reset lại, con số cho biết bạn đã dùng bao nhiêu so với hạn mức tuần của bạn & có cả thông tin ngày cấp mới;
+
+Để dễ hiểu thì hạn mức sử dụng giống như kiểu hồi sinh viên mọi người được bố mẹ cho bao nhiêu tiền để dùng vậy, và trong khoảng thời gian nhất định chỉ được phép dùng ngần ấy thôi.
+
+Nhìn chung thì với tài khoản miễn phí cũng không quá ảnh hưởng, mọi người có thể đổi sang tài khoản gmail khác nếu lỡ hết ngưỡng của tài khoản đang dùng.
+
+## Xóa SKILL
+Nếu muốn xóa SKILL, bạn vào mục `Tùy chỉnh` > `Kỹ năng` và xóa nó đi. Khi xóa Skill các tính năng của cn-skill-luka-loop sẽ không áp dụng cho tài khoản của bạn nữa. Nôm na thì nó giống như mình gỡ một phần mềm khỏi máy tính vậy.
+
+<p align="center">
+  <img src="images/06.png" alt="Xóa SKILL">
+   <br><em>Xóa SKILL.</em>
+</p>
+
+## Cập nhật SKILL
+SKILL không tự động cập nhật, nếu bạn muốn cập nhật lên phiên bản mới nhất của `cn-skill-luka-loop`, đầu tiên bạn hãy xóa phiên bản cũ trước, rồi tải lên phiên bản mới là được.
+
+## Phiên bản
+Phiên bản của Skill ghi trong tệp `version.txt` nằm ngay trong gói tải về; các thay đổi của từng phiên bản xem ở [CHANGELOG.md trên GitHub](https://github.com/kiencang/cn-skill-luka-loop/blob/main/CHANGELOG.md).
+
+## Nguồn gốc
+`cn-skill-luka-loop` là bản tiếng Trung của [skill-luka-loop](https://github.com/kiencang/skill-luka-loop), vốn là bản chuyển sang Gemini Task của [Luka-Loop](https://github.com/kiencang/Luka-Loop); các dự án dùng chung bộ tách hình và quy trình dịch. Bộ tách hình ở đây được bổ sung để nhận chú thích hình, bảng tiếng Trung (`图1`, `表1`…) và đoạn văn tiếng Trung.
+
+## Tuyên bố từ chối trách nhiệm
+Công cụ này có thể được sử dụng cho mục đích nghiên cứu và học tập cá nhân.
+
+Bản dịch do AI tạo nên có thể có sai sót; với tài liệu y khoa, pháp lý hoặc có số liệu quan trọng, hãy đối chiếu với bản gốc trước khi sử dụng.
+
+`cn-skill-luka-loop` cũng như người phát triển nó không đưa ra bất kỳ bảo đảm rõ ràng hay ngụ ý nào, cũng như không tuyên bố rằng công cụ sẽ vận hành hoàn hảo, chính xác hoặc cập nhật. Người phát triển sẽ không chịu trách nhiệm cho bất kỳ tổn thất hay thiệt hại nào phát sinh trực tiếp hoặc gián tiếp liên quan đến hoặc phát sinh từ việc sử dụng công cụ này.
+
+---
+
+Phần thông tin kỹ thuật & giấy phép của bên thứ ba.
+
+## Về bộ tách hình
+Công cụ dùng PyMuPDF trước, vì đó là thư viện gốc bên Luka-Loop và đã được tối ưu để tách hình chính xác. Nếu máy ảo không cài được PyMuPDF, công cụ tự chuyển sang **bộ dự phòng** (pypdf + pdfplumber + Pillow + pdftoppm) mà bạn không phải làm gì thêm.
+
+Hai bộ dùng chung một mã tách hình. Số liệu dưới đây đo ở bản Anh–Việt trên 4.236 trang bài báo khoa học của bộ dữ liệu DocLayNet (1.702 hình có nhãn), bộ dự phòng **không kém** PyMuPDF, nhưng **chậm hơn khoảng 5 lần** (tuy nhiên việc chậm hơn này KHÔNG gây chờ đợi lâu thêm đáng kể về mặt giá trị tuyệt đối, với 30 hình trong tài liệu, bạn chỉ phải chờ thêm khoảng 15 giây):
+
+| | PyMuPDF | Bộ dự phòng |
+|---|---|---|
+| Hình tách đúng | 89,1% | 91,0% |
+| Trang có lỗi nặng | 3,5% | 3,4% |
+| Thời gian trung vị mỗi trang | ~0,1 giây | ~0,6 giây |
+
+*Trang có lỗi nặng*: trang có ít nhất một hình bị cắt mất nhiều, bị bỏ sót, dính chữ ngoài hình hoặc bị gộp sai với hình khác.
+
+Bảng trên đo riêng bước tách hình tự động. Trong quá trình dịch, Agent còn mở xem từng hình đã tách và đối chiếu với trang gốc; nếu thấy hình bị sót hoặc cắt hỏng rõ ràng (thiếu một phần hình, mất nhãn trục, dính chữ ngoài hình), Agent tự cắt lại từ ảnh trang. Vì vậy lỗi trong bản dịch cuối thường ít hơn con số trong bảng.
+
+Với những trang có biểu đồ cực dày nét vẽ, bộ dự phòng không tự tách mà để Agent chụp trang rồi tự cắt hình, nên không bị treo. Chi tiết theo từng tập dữ liệu xem ở [báo cáo chất lượng](https://github.com/kiencang/skill-luka-loop/blob/main/dev/quality.md) của bản Anh–Việt.
+
+## Giấy phép & Thành phần bên thứ ba
+Mã nguồn của `cn-skill-luka-loop` phát hành theo [Giấy phép MIT](LICENSE). Kho này không chứa mã của thư viện bên thứ ba nào; các thư viện chỉ được cài hoặc gọi khi chạy và thuộc giấy phép riêng của chúng:
+
+- **PyMuPDF** (bộ xử lý PDF chính): **GNU AGPL-3.0** hoặc giấy phép thương mại của Artifex. Khi chạy cùng PyMuPDF, việc sử dụng tuân theo điều khoản AGPL-3.0.
+- Bộ dự phòng: pypdf (BSD-3-Clause), pdfplumber và pdfminer.six (MIT), Pillow (MIT-CMU), Poppler `pdftoppm` và `pdfimages` (GPL, gọi như chương trình độc lập).
+- Trang HTML bản dịch tải MathJax (Apache-2.0) từ jsDelivr và phông chữ từ Google Fonts.
+
+Chi tiết xem tại [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
