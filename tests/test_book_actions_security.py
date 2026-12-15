@@ -24,6 +24,7 @@ from _book_splitter_helpers import (  # noqa: E402
     bs,
     pymupdf,
 )
+from book_splitter.actions import _build_even_scan_plan  # noqa: E402
 
 
 class TestBookActionsAndSecurity(BookSplitterTestBase):
@@ -80,11 +81,36 @@ class TestBookActionsAndSecurity(BookSplitterTestBase):
         self.assertIn("Output collision avoided; auto-numbered ->", buf3.getvalue())
         self.assertTrue(Path(res2["out_dir"]).name.endswith("_2"))
 
-    def test_scanned_pdf_rejected_early(self) -> None:
+    def test_scanned_pdf_is_planned_in_equal_parts_of_at_most_35_pages_and_split(self) -> None:
         pdf = self.root / "input" / "scanned.pdf"
-        _make_scanned_pdf(pdf)
-        with self.assertRaises(ValueError) as ctx:
-            bs.inspect_book(pdf, repo_root=self.root)
+        _make_scanned_pdf(pdf, pages=80)
+        plan_out = self.root / "work" / "split_plan.json"
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            info = bs.inspect_book(pdf, plan_out=plan_out, repo_root=self.root)
+        self.assertIn("Inspected book (scanned PDF, even split)", buf.getvalue())
+        self.assertEqual(info["tier"], "scanned_even_split")
+        self.assertFalse(info["needs_confirmation"])
+        plan = info["suggested_plan"]
+        # 80 pages need 3 parts of at most 35 pages: 27 + 27 + 26, not 35 + 35 + 10
+        self.assertEqual([(p["start_page"], p["end_page"]) for p in plan], [(1, 27), (28, 54), (55, 80)])
+        self.assertEqual([p["name"] for p in plan], ["01_phan_1", "02_phan_2", "03_phan_3"])
+        self.assertEqual(json.loads(plan_out.read_text(encoding="utf-8"))["parts"], plan)
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            res = bs.split_book(pdf, plan_out, out_dir=self.root / BOOK_SPLIT_REL, repo_root=self.root)
+        self.assertEqual(res["total_pages"], 80)
+        self.assertEqual([Path(p["path"]).name for p in res["parts"]],
+                         ["01_phan_1_p001-027.pdf", "02_phan_2_p028-054.pdf", "03_phan_3_p055-080.pdf"])
+
+        for total, sizes in ((35, [35]), (36, [18, 18]), (70, [35, 35]), (71, [24, 24, 23]), (250, [32, 32] + [31] * 6)):
+            self.assertEqual([p["pages"] for p in _build_even_scan_plan(total)], sizes, total)
+
+        # Locating chapters needs a text layer: `resolve` still refuses a scan
+        toc = self.root / "work" / "toc.json"
+        toc.write_text(json.dumps({"entries": [{"title": "Chapter 1", "printed_page": 1, "level": 1}]}), encoding="utf-8")
+        with self.assertRaises(ValueError) as ctx, contextlib.redirect_stdout(io.StringIO()):
+            bs.resolve_split(pdf, toc, repo_root=self.root)
         self.assertIn("SCANNED_PDF", str(ctx.exception))
 
     def test_path_confinement_and_filename_sanitization(self) -> None:

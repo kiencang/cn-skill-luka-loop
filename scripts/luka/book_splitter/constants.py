@@ -29,6 +29,8 @@ _ZH_BACK = (
 # Generous hard caps for high reliability while keeping token usage tightly bounded
 MAX_SPLIT_PAGES = 3000  # safety ceiling for book splitting (0 disables in Python dev calls)
 DEFAULT_MAX_CHAPTER_PAGES = 100
+# A scanned book has no text to find chapters in: `inspect` plans equal parts of at most this many pages instead
+SCAN_SPLIT_PART_PAGES = 35
 DEFAULT_MIN_CHAPTER_PAGES = 5  # merge <5p fragments into same-role neighbors on books >= 30p
 MIN_PAGES_FOR_TINY_MERGE = 30
 SUSPICIOUS_CHAPTER_PAGES = 200  # trigger Agent visual TOC check if any resolved chapter/gap > 200 pages

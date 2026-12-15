@@ -37,6 +37,7 @@ from .confinement import (
 )
 from .constants import (
     DEFAULT_MAX_CHAPTER_PAGES,
+    SCAN_SPLIT_PART_PAGES,
     MAX_BOOKMARK_BYTES,
     MAX_BOOKMARK_ITEMS,
     MAX_PROBE_PAGES,
@@ -65,6 +66,71 @@ from .printed_toc import (
     _extract_bounded_pages_text,
 )
 
+def _build_even_scan_plan(total_pages: int, part_pages: int = SCAN_SPLIT_PART_PAGES) -> list[dict[str, Any]]:
+    """The fewest parts of at most `part_pages` pages covering 1..total_pages, with page counts as equal as possible.
+
+    250 pages make 8 parts of 31-32 pages rather than 7 parts of 35 and a last part of 5.
+    """
+    n_parts = max(1, -(-total_pages // part_pages))
+    base, extra = divmod(total_pages, n_parts)
+    plan: list[dict[str, Any]] = []
+    start = 1
+    for idx in range(1, n_parts + 1):
+        end = start + base + (1 if idx <= extra else 0) - 1
+        plan.append(
+            {
+                "name": f"{idx:02d}_phan_{idx}",
+                "title": f"Phần {idx}: trang {start}–{end}",
+                "role": "pages",
+                "start_page": start,
+                "end_page": end,
+                "pages": end - start + 1,
+                "auto_subdivided": False,
+            }
+        )
+        start = end + 1
+    return plan
+
+
+def _inspect_scanned_book(
+    target_pdf: Path,
+    total_pages: int,
+    scan_stats: dict[str, Any],
+    plan_out_path: Path | None,
+) -> dict[str, Any]:
+    """A scanned book has no text layer to find chapters in: plan equal parts of at most `SCAN_SPLIT_PART_PAGES` pages."""
+    suggested_plan = _build_even_scan_plan(total_pages)
+    payload: dict[str, Any] = {
+        "pdf": str(target_pdf),
+        "book_stem": target_pdf.stem,
+        "total_pages": total_pages,
+        "tier": "scanned_even_split",
+        "needs_confirmation": False,
+        "scan_check": scan_stats,
+        "part_pages": SCAN_SPLIT_PART_PAGES,
+        "suggested_plan": suggested_plan,
+        "suggested_plan_total_count": len(suggested_plan),
+        "suggested_plan_truncated": False,
+    }
+    stdout_payload = dict(payload)
+    if plan_out_path is not None:
+        _write_plan_out_json(plan_out_path, suggested_plan)
+        payload["plan_out"] = str(plan_out_path)
+        stdout_payload["plan_out"] = str(plan_out_path)
+        compact_plan, plan_trunc = _compact_items_for_stdout(suggested_plan)
+        if plan_trunc:
+            payload["suggested_plan_truncated"] = True
+            stdout_payload["suggested_plan_truncated"] = True
+            stdout_payload["suggested_plan"] = compact_plan
+    print(
+        f"Inspected book (scanned PDF, even split) -> {target_pdf.name} "
+        f"({total_pages} pages, {len(suggested_plan)} parts of up to {SCAN_SPLIT_PART_PAGES} pages; "
+        f"text on {scan_stats['text_pages']}/{scan_stats['sampled']} sampled pages)"
+    )
+    _print_book_json("BOOK INSPECT", stdout_payload)
+    return payload
+
+
 def inspect_book(
     pdf_path: str | Path,
     *,
@@ -74,7 +140,7 @@ def inspect_book(
     max_pages: int = MAX_SPLIT_PAGES,
     repo_root: Path | None = None,
 ) -> dict[str, Any]:
-    """Inspect a standard PDF book in `input/`: reject scans, read Tier 0 bookmarks or Tier 1 TOC text."""
+    """Inspect a PDF book in `input/`: plan equal parts for a scan, else read Tier 0 bookmarks or Tier 1 TOC text."""
     target_pdf = resolve_confined_input_pdf(pdf_path, repo_root=repo_root)
     plan_out_path = (
         resolve_confined_work_plan_out(plan_out, repo_root=repo_root)
@@ -97,11 +163,7 @@ def inspect_book(
 
         is_scanned, scan_stats = _detect_scanned_pdf(doc)
         if is_scanned:
-            raise ValueError(
-                f"SCANNED_PDF: '{target_pdf.name}' appears to be a scanned/image-only PDF "
-                f"(text detected on only {scan_stats['text_pages']}/{scan_stats['sampled']} sampled pages). "
-                "Smart book splitting only supports standard PDFs with a text layer."
-            )
+            return _inspect_scanned_book(target_pdf, total_pages, scan_stats, plan_out_path)
 
         page_label_hints = _extract_page_label_hints(doc)
 
