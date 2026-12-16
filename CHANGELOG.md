@@ -2,6 +2,9 @@
 
 Phiên bản hiện tại của Skill ghi trong tệp [version.txt](./version.txt). Bản phát hành đầy đủ xem tại [GitHub Releases](https://github.com/kiencang/cn-skill-luka-loop/releases).
 
+## [0.1.8] - 2026-12-17
+- (Theo `skill-luka-loop` 1.0.40) Bước chuẩn bị đầu phiên không còn có thể đứng chờ cả phút khi môi trường không cài được PyMuPDF (thường gặp ở Gemini Task bản miễn phí): lần thử cài chỉ chờ mạng tối đa khoảng 10 giây rồi chuyển ngay sang bộ dự phòng, và không gọi mạng thêm để kiểm tra phiên bản `pip`. Môi trường cài được PyMuPDF vẫn cài như trước.
+
 ## [0.1.7] - 2026-12-17
 - Tên người và địa danh có chữ đa âm (多音字) được phiên đúng âm Hán Việt theo cách đọc trong tên, không theo âm thông dụng nhất của chữ: `重庆` là *Trùng Khánh* (không phải *Trọng Khánh*), họ `曾` là *Tăng*, họ `区` là *Âu*, họ `单` là *Thiện* (trừ tên đã quen gọi khác ở Việt Nam như *Đơn Hùng Tín*); họ cũng không bị đoán theo pinyin đồng âm (`解` là *Giải*, không phải *Tạ*). Khi không chắc âm đúng, bản dịch giữ chữ Hán kèm pinyin ở lần đầu.
 - Chỉ dẫn cho tài liệu dài khớp lại với quy trình thật: ghi đúng 10 mục Auto-QA (gồm mục kiểm ngoặc chữ Hán), dẫn đúng bước chốt giao diện chung và dựng bố cục, và ví dụ báo tiến độ dùng khúc 16 trang như thực tế.
