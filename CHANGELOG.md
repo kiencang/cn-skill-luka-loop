@@ -2,6 +2,10 @@
 
 Phiên bản hiện tại của Skill ghi trong tệp [version.txt](./version.txt). Bản phát hành đầy đủ xem tại [GitHub Releases](https://github.com/kiencang/cn-skill-luka-loop/releases).
 
+## [0.1.2] - 2026-12-16
+- Gọn mã bên trong, không đổi cách dùng (theo `skill-luka-loop` 1.0.37): bước kiểm tra đường dẫn (giữ cho các script chỉ đọc, ghi và dọn tệp bên trong thư mục làm việc, chặn mọi lối tắt symlink/junction trỏ ra ngoài) nay dùng chung một chỗ thay vì chép lại ở nhiều nơi. Tên lệnh, tham số, thông báo lỗi và kết quả dịch giữ nguyên.
+- Bộ dự phòng (dùng khi máy chủ không cài được PyMuPDF) được kiểm tra kỹ hơn: hình vẽ, vùng cắt, khung trang, chữ chéo và mọi kiểu ảnh màu được đối chiếu trực tiếp với PyMuPDF, nên tách hình vẫn cho kết quả như nhau dù chạy bằng bộ nào.
+
 ## [0.1.1] - 2026-12-16
 - Thuật ngữ khoa học hiện đại được dịch theo khái niệm quốc tế thay vì đọc âm Hán Việt từng chữ, nên ra đúng từ người Việt trong ngành vẫn dùng (ví dụ `同行评审` là *phản biện đồng cấp*); thuật ngữ phiên âm và thuật ngữ mang tên người trở về dạng quốc tế (`基因` → *gen*, `傅里叶变换` → *biến đổi Fourier*), tên thuốc theo tên chung quốc tế.
 - Câu văn tự nhiên hơn: bỏ các từ chung chung mà tiếng Trung hay thêm vào (`建设`, `工作`, `问题`…), nên không còn kiểu *"thành quả nghiên cứu"*, *"xây dựng tạp chí"*; câu không có chủ ngữ được viết lại cho rõ, chữ *"bị"* chỉ dùng cho việc không mong muốn.
