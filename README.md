@@ -15,10 +15,12 @@ Skill cho Gemini Task giúp **dịch tài liệu PDF tiếng Trung (giản thể
 - Bảo toàn định dạng tốt, bao gồm bố cục, hình ảnh & công thức toán học;
 - Có thể dịch liền mạch nguyên một cuốn lên đến 500 trang, giữ thuật ngữ thống nhất xuyên suốt.
 
-Lưu ý:
+Lưu ý 1:
 - Skill không sửa chữ nằm bên trong ảnh: nhãn chữ trên hình được dịch và ghi ngay dưới hình;
 - Bản scan, nhất là sách cũ in chữ dọc, khó đọc hơn PDF có sẵn lớp chữ, nên chất lượng có thể thấp hơn và cần đối chiếu kỹ hơn;
 - Tốc độ dịch dao động trong khoảng 20 - 40s / trang, tùy mức độ phức tạp của nội dung.
+
+Lưu ý 2: Gemini quản lý nội dung rất chặt, người dùng không nên tải lên nội dung vi phạm bản quyền hoặc các chính sách khác của Google.
 
 Câu lệnh cần biết:
 - `Dịch sang tiếng Việt.`: dịch giữ định dạng như bản gốc;
