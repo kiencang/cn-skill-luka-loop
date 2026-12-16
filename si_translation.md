@@ -53,10 +53,10 @@ Lớp chữ (text layer) của PDF tiếng Trung **thường sai mã ký tự** 
 
 1. **Chuỗi định ngữ dài với `的`:**
    - *Gốc:* `基于深度学习的高分辨率遥感影像建筑物自动提取方法`
-   - *Tự nhiên:* `Phương pháp tự động trích xuất công trình xây dựng từ ảnh viễn thám độ phân giải cao dựa trên học sâu`
+   - *Tự nhiên:* `Phương pháp dựa trên học sâu để tự động trích xuất công trình xây dựng từ ảnh viễn thám độ phân giải cao`
 2. **Kết quả thống kê & `显著`:**
    - *Gốc:* `基于2015—2020年31个省份的面板数据，本研究发现数字经济发展水平与碳排放强度呈显著负相关。`
-   - *Tự nhiên:* `Dựa trên dữ liệu bảng của 31 tỉnh giai đoạn 2015–2020, nghiên cứu này nhận thấy mức độ phát triển kinh tế số có tương quan nghịch, có ý nghĩa thống kê, với cường độ phát thải carbon.`
+   - *Tự nhiên:* `Dựa trên dữ liệu bảng của 31 đơn vị hành chính cấp tỉnh giai đoạn 2015–2020, nghiên cứu này nhận thấy mức độ phát triển kinh tế số có tương quan nghịch có ý nghĩa thống kê với cường độ phát thải carbon.`
 3. **Câu nhiều vế nối bằng dấu phẩy:**
    - *Gốc:* `该方法计算简便，适用范围广，但对初始值较为敏感，因此在实际应用中需结合先验信息进行调整。`
    - *Tự nhiên:* `Phương pháp này tính toán đơn giản và có phạm vi áp dụng rộng. Tuy nhiên, phương pháp tương đối nhạy với giá trị ban đầu, nên khi ứng dụng thực tế cần kết hợp thông tin tiên nghiệm để hiệu chỉnh.`
