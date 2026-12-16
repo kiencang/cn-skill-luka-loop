@@ -144,6 +144,34 @@ class _FlowB:
             self.assertEqual(meta["manual_crop_pages"], [])
             self.assertGreaterEqual(len(meta["figures"]), 1)
 
+    def test_render_scanned_page_at_source_resolution_capped(self) -> None:
+        from PIL import Image, ImageDraw
+
+        def scan(name: str, width_px: int, dpi: int) -> str:
+            img = Image.new("L", (width_px, width_px * 7 // 5), 255)
+            draw = ImageDraw.Draw(img)
+            for y in range(width_px // 10, img.height - width_px // 10, max(4, width_px // 40)):
+                draw.line((width_px // 10, y, width_px * 9 // 10, y), fill=0, width=max(1, width_px // 600))
+            path = self.ws / "input" / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            img.save(path, "PDF", resolution=dpi)  # one page-sized image: a scanned page of width_px * 72 / dpi pt
+            return f"input/{name}"
+
+        cases = [
+            # (image px, dpi, expected render px, rendered at source resolution)
+            (1500, 300, 1500, True),   # 360 pt page: --scale 2.5 gives 900 px, the scan has 1500
+            (3000, 600, 2500, True),   # 3000 px scan, capped at SCAN_RENDER_MAX_WIDTH
+            (500, 100, 900, False),    # coarse scan: --scale 2.5 is already sharper
+        ]
+        for width_px, dpi, expected, at_source in cases:
+            with self.subTest(width_px=width_px, dpi=dpi):
+                pdf = scan(f"scan_{width_px}_{dpi}.pdf", width_px, dpi)
+                out_dir = f"work/pages_{width_px}"
+                proc = self.run_script("extract_pdf_assets.py", "render", "--pdf", pdf, "--out-dir", out_dir)
+                with Image.open(self.ws / out_dir / "page_1.png") as png:
+                    self.assertEqual(png.width, expected)
+                self.assertEqual("scanned page at its source resolution" in proc.stdout, at_source, proc.stdout)
+
     def test_render_rejects_page_range_past_end(self) -> None:
         pdf = self.copy_input(SAMPLES / "product_datasheet_grid.pdf")
         proc = self.run_script("extract_pdf_assets.py", "render", "--pdf", pdf, "--pages", "1-3", expect_ok=False)

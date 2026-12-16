@@ -130,6 +130,7 @@ python3 -B scripts/pack_html.py --head 'work/theme_head.html' --plan 'work/chunk
     7. `0` thẻ trung gian còn sót: comment `<!-- p:N -->`/`<!-- /p:N -->`, `<!-- cont -->`, `<!-- LUKA-CONTINUE -->` (kể cả khi lỡ viết thành chữ `&lt;!-- ... --&gt;`) và thẻ ngoặc vuông hiện thành chữ ngoài `<pre>`/`<code>`/`<textarea>` (`[HEADER]`, `[FOOTER]`, `[FIG: ...]`, `[/FIG]`, `[FIG-LABELS]`, `[DIAGRAM-A]`, `[CALLOUT]`, `[FN]`, `[TBL-IMG: ...]` cùng thẻ đóng tương ứng). Còn sót `<!-- cont -->` nghĩa là câu vắt qua hai trang chưa được nối: nối câu theo [si_layout.md](./si_layout.md) rồi mới xóa dấu.
     8. **Chia cột:** `0` khối `.col-grid` mà không cột nào chứa hình hay bảng (`<img>`, `<svg>`, `<table>`, `<figure>`…). Lỗi liệt kê các trang `pdf-page-N`: viết lại mỗi dải chỉ có chữ ở các trang đó thành **1 khối `.multi-column-flow`** theo Mục 3.1 của [si_layout.md](./si_layout.md), không giữ chỗ ngắt cột của bản gốc.
     9. **Font & khung trang:** mỗi trang là `<section id="pdf-page-N" class="pdf-page">`; `html { font-size: 18px; }` (ngoài `@media print` và media query màn hình nhỏ); `body` dùng `var(--font-sans)`, cỡ chữ `1rem`; mọi `font-family` (kể cả trong `style="..."` và dạng viết tắt `font:`) phải bắt đầu bằng `'Inter'` hoặc là `var(--font-mono)`, riêng `.cjk` dùng font CJK. Lỗi nêu đúng khai báo sai: sửa theo Base CSS ở Mục 2 của [si_layout.md](./si_layout.md).
+    10. **Ngoặc chữ Hán:** `0` cặp `《》` / `「」` / `『』` bọc đoạn chữ không có chữ Hán (vd `《Anh đồng bách vấn》`). Tên sách đã dịch hoặc phiên Hán Việt viết *in nghiêng*, lời trích đã dịch dùng `“ ”`; ngoặc này chỉ giữ quanh chữ Hán nguyên văn (tài liệu tham khảo, câu trích giữ gốc). Lỗi liệt kê các trang `pdf-page-N`.
     - *Phục hồi khi QA fail:* Xem dòng báo lỗi, sửa thẳng `work/draft.html` (hoặc sửa cục bộ đúng tệp `work/chunks/chunk_XX_sections.html` tương ứng với số trang báo lỗi khi chạy chế độ subagent) rồi chạy lại đúng lệnh Bước 4 (không chạy lại Bước 1–2).
   - **Đầu ra stdout xác nhận thành công (theo thứ tự):**
     - `Assembled <K> chunks (<N> pages) -> work/draft.html` *(chỉ khi dùng `--head` + `--plan`)*
@@ -162,7 +163,7 @@ Chỉ dùng khi Bước 1 phát hiện trang scan (`scanned_pages` khác rỗng)
    ```bash
    python3 -B scripts/extract_pdf_assets.py render --pdf '<input.pdf>' --out-dir 'work/pages' --pages '<trang_can_render>'
    ```
-   - Tham số: `--pdf`, `--out-dir` *(mặc định `work/pages`)*, `--pages` *(vd `'2'`, `'2,5'`, `'2-4'` — bỏ trống sẽ render toàn bộ trang)*, `--scale <double>` *(`0.5–10.0`, mặc định `2.5`; bề rộng tối thiểu `800` px)*. Đầu ra: `work/pages/page_<p>.png`.
+   - Tham số: `--pdf`, `--out-dir` *(mặc định `work/pages`)*, `--pages` *(vd `'2'`, `'2,5'`, `'2-4'` — bỏ trống sẽ render toàn bộ trang)*, `--scale <double>` *(`0.5–10.0`, mặc định `2.5`; bề rộng tối thiểu `800` px; trang scan tự chụp theo độ phân giải gốc của ảnh nếu sắc nét hơn, tối đa `2.500` px — dòng in ghi kèm `scanned page at its source resolution`)*. Đầu ra: `work/pages/page_<p>.png`.
 2. **Cắt ảnh theo tọa độ JSON (`crop`):**
    ```bash
    python3 -B scripts/extract_pdf_assets.py crop --spec 'work/crop_spec.json' --out-dir 'work/assets'

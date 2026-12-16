@@ -9,7 +9,7 @@ import re
 import struct
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from path_guards import (
     assert_local_no_unc_path,
@@ -33,6 +33,11 @@ MAX_PDF_PAGES = 500  # max pages per PDF document (0 disables in Python dev call
 MAX_EXTRACTED_FIGURES = 1000  # max figures rendered per PDF document (0 disables in Python dev calls)
 MAX_RENDER_DIM = 6000
 MAX_RENDER_PIXELS = 25_000_000  # 25 MP (~75 MB RGB Pixmap)
+# A scanned page is rendered at its image's own resolution when that is sharper than `--scale` (dense or small
+# Chinese characters lose strokes when downsampled), but no wider than this: a larger page image would only cost
+# tokens, since the model shrinks it again before looking.
+SCAN_RENDER_MAX_WIDTH = 2500
+SCAN_PAGE_MIN_COVER = 0.85  # one image covering this share of the page makes it a scanned page
 MAX_IMAGE_FILE_BYTES = 50 * 1024 * 1024  # 50 MB per image file
 MAX_IMAGE_PIXELS = 50_000_000  # 50 MP max decoded image pixels
 MAX_IMAGE_DIM = 16000  # 16,000 px max single dimension
@@ -245,6 +250,21 @@ def _parse_page_list(raw_pages: str, total_pages: int) -> list[int]:
     return sorted(seen)
 
 
+def _scan_source_width(pm: Any, page: Any) -> int:
+    """Width in px the page would have at the resolution of a page-covering scan image, or 0 if it is no scan."""
+    page_area = max(1e-6, page.rect.get_area())
+    best = 0.0
+    for info in page.get_image_info():
+        bbox = pm.Rect(info["bbox"])
+        if bbox.width <= 0 or bbox.height <= 0:
+            continue
+        if (bbox & page.rect).get_area() < SCAN_PAGE_MIN_COVER * page_area:
+            continue
+        px_per_pt = max(float(info.get("width") or 0) / bbox.width, float(info.get("height") or 0) / bbox.height)
+        best = max(best, page.rect.width * px_per_pt)
+    return int(round(best))
+
+
 def render_pages(
     pdf_path: Path,
     out_dir: Path,
@@ -278,6 +298,10 @@ def render_pages(
         for pno in target_pages:
             page = doc[pno - 1]
             target_w = max(800, int(round(page.rect.width * scale)))
+            scan_w = min(_scan_source_width(pm, page), SCAN_RENDER_MAX_WIDTH)
+            at_scan_res = scan_w > target_w
+            if at_scan_res:
+                target_w = scan_w
             desired_zoom = target_w / max(1e-6, page.rect.width)
             zoom, was_clamped = compute_safe_render_zoom(page.rect.width, page.rect.height, desired_zoom)
             if was_clamped:
@@ -290,7 +314,8 @@ def render_pages(
             out_png = safe_out_dir / f"page_{pno}.png"
             out_png.write_bytes(pix.tobytes("png"))
             saved.append(out_png)
-            print(f"Rendered page {pno}/{total_pages} -> {out_png} ({pix.width}px wide)")
+            note = ", scanned page at its source resolution" if at_scan_res and not was_clamped else ""
+            print(f"Rendered page {pno}/{total_pages} -> {out_png} ({pix.width}px wide{note})")
     return saved
 
 
