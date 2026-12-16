@@ -7,7 +7,7 @@ Skill cho Gemini Task giúp **dịch tài liệu PDF tiếng Trung (giản thể
 
 **Link tải Skill**: [cn-skill-luka-loop.zip](https://github.com/kiencang/cn-skill-luka-loop/releases/latest/download/cn-skill-luka-loop.zip)
 
-**Lưu ý quan trọng**: Người dùng không nên tải lên nội dung vi phạm bản quyền hoặc các chính sách khác của Google.
+**Lưu ý quan trọng**: Người dùng không nên tải lên nội dung vi phạm bản quyền hoặc các chính sách khác của Google. Xem thêm chính sách của Google tại đây: [https://policies.google.com/terms/generative-ai/use-policy](https://policies.google.com/terms/generative-ai/use-policy)
 
 Ưu điểm chính:
 - Đọc được cả chữ giản thể (简体) lẫn phồn thể (繁體), kể cả bản scan và sách in chữ dọc;
