@@ -119,6 +119,25 @@ class TestChineseVocabulary(unittest.TestCase):
         name, _ = path_guards.sanitize_output_filename(Path("x") / "Báo cáo (2026)_vi.html")
         self.assertEqual(name.name, "Bao_cao_2026_vi.html")
 
+    def test_rare_characters_stay_in_names(self) -> None:
+        # Compatibility Ideographs: most become their unified form under NFKD (豈 U+F900 -> U+8C48), some have no
+        # other form (﨑 U+FA11); Extension B characters (𤋮 U+242EE) appear in classical and medical books.
+        name, _ = path_guards.sanitize_output_filename(Path("x") / "\uf900\ufa11山\U000242ee方_layout_vi.html")
+        self.assertEqual(name.name, "\u8c48\ufa11山\U000242ee方_layout_vi.html")
+        self.assertEqual(C._slugify_segment("第一章 \U000242ee\ufa11"), "第一章_\U000242ee\ufa11")
+        # title matching joins the run across the space and spells it as character pairs, the rare one included
+        self.assertEqual(C._normalize_text("\U000242ee方 主治"), "\U000242ee方 方主 主治")
+
+    def test_manifest_and_detector_share_the_chinese_word_ratio(self) -> None:
+        from cjk_text import CJK_CHARS_PER_WORD
+        from figure_detector.model import count_words
+
+        self.assertEqual(count_words("天" * 17), round(17 / CJK_CHARS_PER_WORD))
+        kept = "天" * int(20 * CJK_CHARS_PER_WORD - 1)  # just under a 20-word budget
+        self.assertEqual(limit_manifest_words(kept, max_words=20), kept)
+        cut = limit_manifest_words("天" * 60, max_words=20)
+        self.assertEqual(cut, "天" * int(20 * CJK_CHARS_PER_WORD) + "...")
+
     def test_manifest_text_is_shortened_for_chinese(self) -> None:
         long_zh = PROSE * 3
         short = limit_manifest_words(long_zh, max_words=20)

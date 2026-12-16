@@ -6,10 +6,10 @@ import re
 import unicodedata
 from typing import Any
 
-# Chinese characters (CJK Unified Ideographs and Extension A, after NFKC) for slugs and title matching
-CJK_FILENAME_CHARS = "\u3400-\u4dbf\u4e00-\u9fff"
-_CJK_RUN_RE = re.compile(f"[{CJK_FILENAME_CHARS}]+")
-_CJK_INNER_SPACE_RE = re.compile(f"(?<=[{CJK_FILENAME_CHARS}])\\s+(?=[{CJK_FILENAME_CHARS}])")
+from cjk_text import HAN_CHARS
+
+_CJK_RUN_RE = re.compile(f"[{HAN_CHARS}]+")
+_CJK_INNER_SPACE_RE = re.compile(f"(?<=[{HAN_CHARS}])\\s+(?=[{HAN_CHARS}])")
 # Chinese numerals as used in chapter labels (第十二章, 第三篇, 壹、): digits, simplified/traditional and financial forms
 _ZH_NUM = r"[0-9０-９一二三四五六七八九十百千零〇两兩壹贰貳叁參肆伍陆陸柒捌玖拾]+"
 _ZH_CHAPTER = rf"第\s*{_ZH_NUM}\s*(?:章|篇|编|編|部分|部|卷|讲|講|课|課|单元|單元)"
@@ -109,7 +109,7 @@ _TOC_LINE_TRAILING_PAGE_RE = re.compile(
     re.IGNORECASE,
 )
 _TOC_LINE_LEADING_PAGE_RE = re.compile(
-    rf"^(?P<page>\d{{1,4}}|{_STRICT_ROMAN_PAGE_PAT})\s++(?P<tail>[\"'“‘«《]?[A-Za-zÀ-Ỹ{CJK_FILENAME_CHARS}][^\n]{{2,}})$",
+    rf"^(?P<page>\d{{1,4}}|{_STRICT_ROMAN_PAGE_PAT})\s++(?P<tail>[\"'“‘«《]?[A-Za-zÀ-Ỹ{HAN_CHARS}][^\n]{{2,}})$",
     re.IGNORECASE,
 )
 _BARE_TOC_STRUCTURAL_LABEL_RE = re.compile(
@@ -437,7 +437,7 @@ def _slugify_segment(text: str, max_len: int = 48) -> str:
     s = unicodedata.normalize("NFKC", text or "").strip()
     s = s.replace("đ", "d").replace("Đ", "D")
     s = "".join(ch for ch in unicodedata.normalize("NFKD", s) if not unicodedata.combining(ch))
-    s = re.sub(rf"[^A-Za-z0-9{CJK_FILENAME_CHARS}]+", "_", s).strip("_").lower()
+    s = re.sub(rf"[^A-Za-z0-9{HAN_CHARS}]+", "_", s).strip("_").lower()
     if len(s) > max_len:
         s = s[:max_len].rstrip("_")
     return s or "section"

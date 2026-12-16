@@ -12,8 +12,10 @@ import os
 import re
 from pathlib import Path
 
-_CJK_CHAR_RX = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
-_MANIFEST_TOKEN_RX = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]|[^\s\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]+")
+from cjk_text import CJK_CHARS_PER_WORD, HAN_CHARS, HAN_RX
+
+_CJK_CHAR_RX = HAN_RX
+_MANIFEST_TOKEN_RX = re.compile(f"[{HAN_CHARS}]|[^\\s{HAN_CHARS}]+")
 _MANIFEST_MARKER_RX = re.compile(r"===\s*MANIFEST\s+JSON\s+(?:START|END)\s*===", re.IGNORECASE)
 
 
@@ -35,12 +37,12 @@ def limit_manifest_words(text: str | None, max_words: int = 20) -> str:
         if len(words) <= max_words:
             return " ".join(words)
         return " ".join(words[:max_words]) + "..."
-    # Chinese has no spaces between words: count each Chinese character as half a word (a word is about two
-    # characters), so a caption is cut after about `2 * max_words` characters instead of never.
+    # Chinese has no spaces between words: count each Chinese character as 1 / CJK_CHARS_PER_WORD of a word
+    # (cjk_text.py), so a caption is cut after about `1.7 * max_words` characters instead of never.
     joined = " ".join(words)
-    budget = float(max_words)
+    budget = max_words * CJK_CHARS_PER_WORD  # in Chinese characters: a word costs CJK_CHARS_PER_WORD of them
     for tok in _MANIFEST_TOKEN_RX.finditer(joined):
-        budget -= 0.5 if _CJK_CHAR_RX.match(tok.group(0)) else 1.0
+        budget -= 1.0 if _CJK_CHAR_RX.match(tok.group(0)) else CJK_CHARS_PER_WORD
         if budget < 0:
             return joined[: tok.start()].rstrip() + "..."
     return joined

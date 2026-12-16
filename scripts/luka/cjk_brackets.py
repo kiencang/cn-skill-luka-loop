@@ -14,10 +14,10 @@ from __future__ import annotations
 import re
 from html.parser import HTMLParser
 
+from cjk_text import CJK_RX  # Han, kana and hangul: a bracket around any of them is kept on purpose
+
 _PAGE_ID_RX = re.compile(r"^pdf-page-\d+$")
 _SKIP_TAGS = frozenset({"script", "style", "pre", "code", "textarea"})
-# Han, kana and hangul: a bracket around any of them is kept on purpose
-_CJK_RX = re.compile(r"[぀-ヿ㐀-䶿一-鿿가-힯豈-﫿]")
 _LETTER_RX = re.compile(r"[^\W\d_]")
 _PAIRS = (("《", "》"), ("「", "」"), ("『", "』"))
 _PAIR_RXS = tuple(re.compile(re.escape(o) + r"([^" + re.escape(o + c) + r"]{1,200})" + re.escape(c)) for o, c in _PAIRS)
@@ -62,7 +62,7 @@ def find_unconverted_cjk_brackets(html_text: str) -> list[tuple[str, str]]:
         for rx in _PAIR_RXS:
             for m in rx.finditer(text):
                 inner = m.group(1)
-                if _LETTER_RX.search(inner) and not _CJK_RX.search(inner):
+                if _LETTER_RX.search(inner) and not CJK_RX.search(inner):
                     hits.append((page, m.group(0)))
     return hits
 

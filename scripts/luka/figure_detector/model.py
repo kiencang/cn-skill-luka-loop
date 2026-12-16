@@ -7,6 +7,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from cjk_text import CJK_CHARS_PER_WORD, CJK_RX
 from image_ops import ensure_pymupdf
 
 
@@ -221,10 +222,9 @@ _SECTION_HEADING_RE = re.compile(
 )
 
 
-_CJK_CHAR_RE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3040-\u30ff\uac00-\ud7af]")
-# Chinese has no spaces between words; a word is 1.5-2 characters on average, so a run of CJK characters counts
-# as one word per CJK_CHARS_PER_WORD characters. Text without CJK keeps the plain whitespace word count.
-CJK_CHARS_PER_WORD = 1.7
+# Chinese has no spaces between words: a run of CJK characters counts as one word per CJK_CHARS_PER_WORD characters
+# (cjk_text.py). Text without CJK keeps the plain whitespace word count.
+_CJK_CHAR_RE = CJK_RX
 
 
 def count_words(text: str) -> int:

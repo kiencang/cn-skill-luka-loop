@@ -14,6 +14,8 @@ import unicodedata
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
+from cjk_text import HAN_CHARS
+
 _NON_FS_PROVIDER_RE = re.compile(r"^[A-Za-z0-9_.-]+::")
 _UNC_SCHEME_RE = re.compile(r"^(?:file://[^/]|(?:Microsoft\.PowerShell\.Core\\)?FileSystem::(?:\\\\|//)|\\\\|//)", re.IGNORECASE)
 _DEFAULT_INVALID_FILENAME_CHARS = set('<>:"/\\|?*')
@@ -24,9 +26,8 @@ _WINDOWS_RESERVED_DEVICE_NAMES = frozenset(
 )
 _UNSAFE_OUT_FILENAME_CHARS_RE = re.compile(r'[\x00-\x1f\x7f$`|&;^%#<>"*?:]+')
 _MAX_OUTPUT_STEM_LEN = 72
-# Chinese characters (CJK Unified Ideographs and Extension A) stay in output filenames: there is no ASCII spelling
-# to fall back to, and dropping them would turn every Chinese-named PDF into the same bare `layout_vi.html`.
-CJK_FILENAME_CHARS = "\u3400-\u4dbf\u4e00-\u9fff"
+# Chinese characters (cjk_text.HAN_CHARS) stay in output filenames: there is no ASCII spelling to fall back to, and
+# dropping them would turn every Chinese-named PDF into the same bare `layout_vi.html`.
 
 
 def _assert_no_ntfs_ads(raw_path: str, label: str) -> None:
@@ -68,7 +69,7 @@ def _transliterate_ascii_slug(text: str) -> str:
     t = unicodedata.normalize("NFKD", t)
     t = "".join(ch for ch in t if unicodedata.category(ch) != "Mn")
     t = _UNSAFE_OUT_FILENAME_CHARS_RE.sub("_", t)
-    t = re.sub(rf"[^A-Za-z0-9._{CJK_FILENAME_CHARS}-]+", "_", t)
+    t = re.sub(rf"[^A-Za-z0-9._{HAN_CHARS}-]+", "_", t)
     t = re.sub(r"_+", "_", t)
     t = re.sub(r"-+", "-", t)
     return t.strip(" ._-")
