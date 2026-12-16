@@ -2,6 +2,12 @@
 
 Phiên bản hiện tại của Skill ghi trong tệp [version.txt](./version.txt). Bản phát hành đầy đủ xem tại [GitHub Releases](https://github.com/kiencang/cn-skill-luka-loop/releases).
 
+## [0.1.1] - 2026-12-16
+- Thuật ngữ khoa học hiện đại được dịch theo khái niệm quốc tế thay vì đọc âm Hán Việt từng chữ, nên ra đúng từ người Việt trong ngành vẫn dùng (ví dụ `同行评审` là *phản biện đồng cấp*); thuật ngữ phiên âm và thuật ngữ mang tên người trở về dạng quốc tế (`基因` → *gen*, `傅里叶变换` → *biến đổi Fourier*), tên thuốc theo tên chung quốc tế.
+- Câu văn tự nhiên hơn: bỏ các từ chung chung mà tiếng Trung hay thêm vào (`建设`, `工作`, `问题`…), nên không còn kiểu *"thành quả nghiên cứu"*, *"xây dựng tạp chí"*; câu không có chủ ngữ được viết lại cho rõ, chữ *"bị"* chỉ dùng cho việc không mong muốn.
+- Quan hệ giữa các vế câu được nói rõ bằng từ nối, nhưng không tự biến điều kiện hay trình tự thành nguyên nhân khi bản gốc không nói vậy.
+- Bài báo tạp chí Trung Quốc: các nhãn như `摘要`, `关键词`, `中图分类号`, `基金项目`, `通信作者` có cách dịch thống nhất; tiêu đề, tóm tắt và từ khóa tiếng Anh đi kèm bài được giữ nguyên, không dịch thành bản tóm tắt thứ hai.
+
 ## [0.1.0] - 2026-12-16
 - Bản đầu tiên của `cn-skill-luka-loop`: dịch PDF **tiếng Trung (giản thể và phồn thể) sang HTML tiếng Việt** giữ bố cục từng trang, kế thừa toàn bộ quy trình, bố cục và kiểm định của `skill-luka-loop` 1.0.36.
 - Chỉ dẫn dịch viết lại cho tiếng Trung học thuật: đọc đúng chữ khi lớp chữ của PDF bị lỗi mã (dấu câu, bộ thủ, chữ toàn khổ), đọc trang scan và chữ dọc, phiên tên người và địa danh theo Hán Việt, trả tên nước ngoài về dạng gốc, quy đổi đúng `万`/`亿` và đơn vị đo truyền thống, dùng thuật ngữ Hán Việt chuẩn cho y học cổ truyền.
