@@ -2,6 +2,11 @@
 
 Phiên bản hiện tại của Skill ghi trong tệp [version.txt](./version.txt). Bản phát hành đầy đủ xem tại [GitHub Releases](https://github.com/kiencang/cn-skill-luka-loop/releases).
 
+## [0.1.4] - 2026-12-16
+- Y văn cổ: liều thuốc tính bằng `斤`, `两`, `钱`, `分`, `升` (như trong *Thương hàn luận*) được giữ nguyên đơn vị, không bị quy đổi theo cân 500 g ngày nay, vì giá trị các đơn vị này khác nhau theo thời kỳ.
+- Đông y: tên vị thuốc giữ đủ chữ bào chế (`炙甘草` là *Chích cam thảo*, `制附子` là *Phụ tử chế*), vì bào chế đổi tác dụng và độc tính; bệnh danh Đông y không bị đồng nhất với bệnh Tây y (`消渴` là *Tiêu khát*, không phải *đái tháo đường*); vị thuốc không chắc tên Hán Việt chuẩn được giữ chữ Hán gốc thay vì đoán.
+- Y học hiện đại: đơn vị liều `毫克`, `微克`, `毫升`, `国际单位` được ghi đúng *mg*, *μg*, *mL*, *IU* và đối chiếu với ảnh trang từng con số; tên thuốc không chắc tên chung quốc tế được giữ tên Hán thay vì đoán.
+
 ## [0.1.3] - 2026-12-16
 - Số tiền, số lượng có `万亿` được quy đổi đúng (`2.3万亿元` là *2.300 tỷ nhân dân tệ*): ví dụ mẫu trong chỉ dẫn dịch trước đây ghi nhầm gấp 10 lần, dễ khiến bản dịch sai theo.
 - Các cách nói số lần và mức thay đổi được dịch chính xác: phân biệt *gấp N lần* với *tăng thêm N lần* (`增加到N倍` / `增加了N倍`), `翻两番` là *gấp 4 lần*, *giảm N%* với *giảm còn N%*, `同比` / `环比` là *so với cùng kỳ năm trước* / *so với kỳ liền trước*; `以上`, `以下` được hiểu là tính cả mốc (*từ X trở lên*, *từ X trở xuống*).
