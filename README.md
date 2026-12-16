@@ -7,6 +7,8 @@ Skill cho Gemini Task giúp **dịch tài liệu PDF tiếng Trung (giản thể
 
 **Link tải Skill**: [cn-skill-luka-loop.zip](https://github.com/kiencang/cn-skill-luka-loop/releases/latest/download/cn-skill-luka-loop.zip)
 
+**Lưu ý quan trọng**: Người dùng không nên tải lên nội dung vi phạm bản quyền hoặc các chính sách khác của Google.
+
 Ưu điểm chính:
 - Đọc được cả chữ giản thể (简体) lẫn phồn thể (繁體), kể cả bản scan và sách in chữ dọc;
 - Chỉ dẫn dịch dành riêng cho tài liệu khoa học, học thuật tiếng Trung: tên người và địa danh phiên Hán Việt, tên nước ngoài trả về dạng gốc, quy đổi đúng `万`/`亿` và đơn vị đo truyền thống, thuật ngữ Đông y theo chuẩn Hán Việt;
@@ -15,12 +17,10 @@ Skill cho Gemini Task giúp **dịch tài liệu PDF tiếng Trung (giản thể
 - Bảo toàn định dạng tốt, bao gồm bố cục, hình ảnh & công thức toán học;
 - Có thể dịch liền mạch nguyên một cuốn lên đến 500 trang, giữ thuật ngữ thống nhất xuyên suốt.
 
-Lưu ý 1:
+Lưu ý:
 - Skill không sửa chữ nằm bên trong ảnh: nhãn chữ trên hình được dịch và ghi ngay dưới hình;
 - Bản scan, nhất là sách cũ in chữ dọc, khó đọc hơn PDF có sẵn lớp chữ, nên chất lượng có thể thấp hơn và cần đối chiếu kỹ hơn;
 - Tốc độ dịch dao động trong khoảng 20 - 40s / trang, tùy mức độ phức tạp của nội dung.
-
-Lưu ý 2: Gemini quản lý nội dung rất chặt, người dùng không nên tải lên nội dung vi phạm bản quyền hoặc các chính sách khác của Google.
 
 Câu lệnh cần biết:
 - `Dịch sang tiếng Việt.`: dịch giữ định dạng như bản gốc;
