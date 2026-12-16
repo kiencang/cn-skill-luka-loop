@@ -2,6 +2,11 @@
 
 Phiên bản hiện tại của Skill ghi trong tệp [version.txt](./version.txt). Bản phát hành đầy đủ xem tại [GitHub Releases](https://github.com/kiencang/cn-skill-luka-loop/releases).
 
+## [0.1.3] - 2026-12-16
+- Số tiền, số lượng có `万亿` được quy đổi đúng (`2.3万亿元` là *2.300 tỷ nhân dân tệ*): ví dụ mẫu trong chỉ dẫn dịch trước đây ghi nhầm gấp 10 lần, dễ khiến bản dịch sai theo.
+- Các cách nói số lần và mức thay đổi được dịch chính xác: phân biệt *gấp N lần* với *tăng thêm N lần* (`增加到N倍` / `增加了N倍`), `翻两番` là *gấp 4 lần*, *giảm N%* với *giảm còn N%*, `同比` / `环比` là *so với cùng kỳ năm trước* / *so với kỳ liền trước*; `以上`, `以下` được hiểu là tính cả mốc (*từ X trở lên*, *từ X trở xuống*).
+- Đơn vị `斤` được ghi là *cân Trung Quốc* (500 g) để không nhầm với cân 1 kg quen dùng ở Việt Nam.
+
 ## [0.1.2] - 2026-12-16
 - Gọn mã bên trong, không đổi cách dùng (theo `skill-luka-loop` 1.0.37): bước kiểm tra đường dẫn (giữ cho các script chỉ đọc, ghi và dọn tệp bên trong thư mục làm việc, chặn mọi lối tắt symlink/junction trỏ ra ngoài) nay dùng chung một chỗ thay vì chép lại ở nhiều nơi. Tên lệnh, tham số, thông báo lỗi và kết quả dịch giữ nguyên.
 - Bộ dự phòng (dùng khi máy chủ không cài được PyMuPDF) được kiểm tra kỹ hơn: hình vẽ, vùng cắt, khung trang, chữ chéo và mọi kiểu ảnh màu được đối chiếu trực tiếp với PyMuPDF, nên tách hình vẫn cho kết quả như nhau dù chạy bằng bộ nào.
