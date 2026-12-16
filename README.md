@@ -1,5 +1,8 @@
 # cn-skill-luka-loop
 
+> [!WARNING]
+> **Phiên bản thử nghiệm.** Skill đang trong giai đoạn thử nghiệm, có thể còn lỗi và sẽ thay đổi trong các bản sau. Hãy đối chiếu bản dịch với tài liệu gốc trước khi sử dụng.
+
 Skill cho Gemini Task giúp **dịch tài liệu PDF tiếng Trung (giản thể và phồn thể) sang tiếng Việt** mà vẫn giữ bố cục từng trang. Đây là bản tiếng Trung của [skill-luka-loop](https://github.com/kiencang/skill-luka-loop) (bản dịch Anh–Việt).
 
 **Link tải Skill**: [cn-skill-luka-loop.zip](https://github.com/kiencang/cn-skill-luka-loop/releases/latest/download/cn-skill-luka-loop.zip)
