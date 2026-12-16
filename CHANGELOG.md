@@ -2,6 +2,9 @@
 
 Phiên bản hiện tại của Skill ghi trong tệp [version.txt](./version.txt). Bản phát hành đầy đủ xem tại [GitHub Releases](https://github.com/kiencang/cn-skill-luka-loop/releases).
 
+## [0.1.6] - 2026-12-16
+- (Theo `skill-luka-loop` 1.0.39) Trang bản dịch không còn co lại thành một dải mỏng khi trang gốc để trắng hoặc chỉ có vài dòng (trang mở chương, trang chuyển phần, mục lục ngắn): khi xem trên màn hình, mỗi trang cao tối thiểu `800px` (trang bảng khổ ngang `600px`), nên vẫn nhận ra đó là một trang riêng như trong bản gốc. Trang có nội dung đầy vẫn tự giãn theo chữ như trước, và bản in hay PDF không thay đổi. Trang gốc để trắng được giữ lại kèm một dòng chú thích mờ *(Trang này để trống trong bản gốc.)* thay vì bị bỏ đi. Đối chiếu trên 445 trang bản dịch thật: chỉ 2 trang thưa thay đổi chiều cao, mọi trang khác giữ nguyên.
+
 ## [0.1.5] - 2026-12-16
 - Câu dịch mẫu trong chỉ dẫn dịch chuẩn hơn, nên bản dịch học theo cũng rõ và đúng hơn: tên phương pháp đặt cụm *dựa trên học sâu* sát chữ *phương pháp* để không bị hiểu lệch; `31个省份` được dịch là *31 đơn vị hành chính cấp tỉnh* (gồm cả thành phố trực thuộc trung ương và khu tự trị) thay vì *31 tỉnh*; kết quả thống kê viết liền *tương quan nghịch có ý nghĩa thống kê* như văn khoa học tiếng Việt.
 
