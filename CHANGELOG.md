@@ -2,6 +2,9 @@
 
 Phiên bản hiện tại của Skill ghi trong tệp [version.txt](./version.txt). Bản phát hành đầy đủ xem tại [GitHub Releases](https://github.com/kiencang/cn-skill-luka-loop/releases).
 
+## [0.1.5] - 2026-12-16
+- Câu dịch mẫu trong chỉ dẫn dịch chuẩn hơn, nên bản dịch học theo cũng rõ và đúng hơn: tên phương pháp đặt cụm *dựa trên học sâu* sát chữ *phương pháp* để không bị hiểu lệch; `31个省份` được dịch là *31 đơn vị hành chính cấp tỉnh* (gồm cả thành phố trực thuộc trung ương và khu tự trị) thay vì *31 tỉnh*; kết quả thống kê viết liền *tương quan nghịch có ý nghĩa thống kê* như văn khoa học tiếng Việt.
+
 ## [0.1.4] - 2026-12-16
 - Y văn cổ: liều thuốc tính bằng `斤`, `两`, `钱`, `分`, `升` (như trong *Thương hàn luận*) được giữ nguyên đơn vị, không bị quy đổi theo cân 500 g ngày nay, vì giá trị các đơn vị này khác nhau theo thời kỳ.
 - Đông y: tên vị thuốc giữ đủ chữ bào chế (`炙甘草` là *Chích cam thảo*, `制附子` là *Phụ tử chế*), vì bào chế đổi tác dụng và độc tính; bệnh danh Đông y không bị đồng nhất với bệnh Tây y (`消渴` là *Tiêu khát*, không phải *đái tháo đường*); vị thuốc không chắc tên Hán Việt chuẩn được giữ chữ Hán gốc thay vì đoán.
