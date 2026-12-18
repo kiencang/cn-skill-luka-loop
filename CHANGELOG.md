@@ -2,6 +2,13 @@
 
 Phiên bản hiện tại của Skill ghi trong tệp [version.txt](./version.txt). Bản phát hành đầy đủ xem tại [GitHub Releases](https://github.com/kiencang/cn-skill-luka-loop/releases).
 
+## [0.2.1] - 2026-12-19
+- Chỉ dẫn dịch cân bằng hơn giữa các thể loại, không còn nghiêng về y học cổ truyền: hai ví dụ mẫu mới cho văn bản báo cáo, chính sách (lược động từ đệm như `进行`, `推进…工作`, và dịch `我国` thành *Trung Quốc*) và cho tài liệu kỹ thuật chữ phồn thể (từ đồng hình khác nghĩa như `資料` là *dữ liệu*, `檢討` là *rà soát*; câu không chủ ngữ), thay cho ví dụ đơn thuốc Đông y. Phần Đông y được rút gọn nhưng vẫn giữ các quy tắc chính: thuật ngữ Hán Việt chuẩn, giữ đủ chữ bào chế, không tự đồng nhất bệnh danh Đông y với bệnh Tây y.
+- Đơn vị cổ (`斤`, `两`, `钱`, `分`, `升`…) giữ nguyên tên Hán Việt và không tự quy đổi trong mọi văn bản cổ, không chỉ trong y văn; `我国` dịch thành tên quốc gia hoặc vùng lãnh thổ tương ứng (*Trung Quốc*, hoặc *Đài Loan* với tài liệu xuất bản tại Đài Loan).
+- Phân biệt `等` liệt kê còn tiếp (*… v.v.*) với `等` chốt đủ số lượng: `A、B、C等3个因素` dịch là *3 yếu tố gồm A, B và C*, không thêm *v.v.*.
+- Công thức LaTeX viết `\%` cho ký hiệu phần trăm để không bị hiểu là chú thích; dấu câu toàn khổ được giữ nguyên trong phần chữ gốc của Tài liệu tham khảo.
+- Mục bản địa hóa trong `si_translation.md` được chia thành 3 phần (tên riêng và thuật ngữ; số liệu, đơn vị, dấu câu; trích dẫn, tài liệu tham khảo và LaTeX) để Agent tra cứu dễ hơn; nội dung bảng thuật ngữ lũy tiến không đổi.
+
 ## [0.2.0] - 2026-12-18
 - (Theo `skill-luka-loop` 1.0.44) Chế độ dịch tài liệu dài (trên 30 trang) nhẹ hơn: mỗi subagent dịch nhận một tệp PDF riêng chỉ gồm các trang của khúc mình cộng 1 trang kế tiếp để đọc, không còn phải nạp cả cuốn sách. Trang scan vẫn được dựng thành ảnh rõ nét để đọc đúng chữ Hán. Thử trên 2 tài liệu tiếng Trung (69 trang có lớp chữ và 63 trang scan): mọi trang trong các tệp khúc khớp đúng chữ và hình với bản gốc, tệp khúc lớn nhất khoảng 1–2 MB.
 - Câu văn vắt qua ranh giới hai khúc được nối như một người dịch viết tiếp bản dở của đồng nghiệp: khúc trước nhìn trang đầu của khúc sau để hiểu trọn câu rồi dịch phần đầu câu; khúc sau đọc trang cuối bản dịch của khúc trước rồi viết nốt câu cho liền mạch, không lặp và không mất chữ. Bảng hay mục đang dở ở ranh giới cũng được nối đúng (trang sau lặp lại hàng tiêu đề bảng đã dịch).
