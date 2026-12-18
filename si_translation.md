@@ -68,7 +68,7 @@ Lớp chữ (text layer) của PDF tiếng Trung **thường sai mã ký tự** 
    - *Tự nhiên:* `Những năm gần đây, Trung Quốc liên tục đẩy mạnh phát triển hạ tầng kiểu mới, tạo nền tảng vững chắc cho tăng trưởng kinh tế vùng chất lượng cao.`
 6. **Chữ phồn thể, bẫy đồng hình khác nghĩa & câu không chủ ngữ (kỹ thuật/dữ liệu):**
    - *Gốc:* `針對上述樣本資料進行初步檢討後發現，製程品質已較去年同期明顯改善，不良率降至0.5%以下。`
-   - *Tự nhiên:* `Kết quả rà soát bước đầu bộ dữ liệu mẫu nêu trên cho thấy chất lượng quy trình đã cải thiện rõ rệt so với cùng kỳ năm trước, tỷ lệ lỗi giảm xuống từ 0,5% trở xuống.`
+   - *Tự nhiên:* `Kết quả rà soát bước đầu bộ dữ liệu mẫu nêu trên cho thấy chất lượng quy trình đã cải thiện rõ rệt so với cùng kỳ năm trước, tỷ lệ lỗi giảm xuống dưới 0,5%.`
 
 ### 2.2 Mức độ Khẳng định, So sánh & Nhất quán Thuật ngữ
 
