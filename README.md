@@ -119,8 +119,6 @@ Có 2 thông tin:
 
 Để dễ hiểu thì hạn mức sử dụng giống như kiểu hồi sinh viên mọi người được bố mẹ cho bao nhiêu tiền để dùng vậy, và trong khoảng thời gian nhất định chỉ được phép dùng ngần ấy thôi.
 
-Nhìn chung thì với tài khoản miễn phí cũng không quá ảnh hưởng, mọi người có thể đổi sang tài khoản gmail khác nếu lỡ hết ngưỡng của tài khoản đang dùng.
-
 ## Xóa SKILL
 Nếu muốn xóa SKILL, bạn vào mục `Tùy chỉnh` > `Kỹ năng` và xóa nó đi. Khi xóa Skill các tính năng của cn-skill-luka-loop sẽ không áp dụng cho tài khoản của bạn nữa. Nôm na thì nó giống như mình gỡ một phần mềm khỏi máy tính vậy.
 
