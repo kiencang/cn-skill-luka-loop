@@ -2,6 +2,14 @@
 
 Phiên bản hiện tại của Skill ghi trong tệp [version.txt](./version.txt). Bản phát hành đầy đủ xem tại [GitHub Releases](https://github.com/kiencang/cn-skill-luka-loop/releases).
 
+## [0.2.0] - 2026-12-18
+- (Theo `skill-luka-loop` 1.0.44) Chế độ dịch tài liệu dài (trên 30 trang) nhẹ hơn: mỗi subagent dịch nhận một tệp PDF riêng chỉ gồm các trang của khúc mình cộng 1 trang kế tiếp để đọc, không còn phải nạp cả cuốn sách. Trang scan vẫn được dựng thành ảnh rõ nét để đọc đúng chữ Hán. Thử trên 2 tài liệu tiếng Trung (69 trang có lớp chữ và 63 trang scan): mọi trang trong các tệp khúc khớp đúng chữ và hình với bản gốc, tệp khúc lớn nhất khoảng 1–2 MB.
+- Câu văn vắt qua ranh giới hai khúc được nối như một người dịch viết tiếp bản dở của đồng nghiệp: khúc trước nhìn trang đầu của khúc sau để hiểu trọn câu rồi dịch phần đầu câu; khúc sau đọc trang cuối bản dịch của khúc trước rồi viết nốt câu cho liền mạch, không lặp và không mất chữ. Bảng hay mục đang dở ở ranh giới cũng được nối đúng (trang sau lặp lại hàng tiêu đề bảng đã dịch).
+- Agent chính gửi cho mỗi subagent (dịch, dựng bố cục) nguyên văn một bản hướng dẫn mẫu, nên quy tắc đến tay mọi subagent đầy đủ và như nhau: subagent dịch biết cách đọc trang scan và cắt hình trên trang cần cắt thủ công, subagent dựng bố cục không sửa khung CSS chung của cả tài liệu.
+- Khi phiên bị gián đoạn (hết hạn mức, lỗi giữa chừng), Agent làm tiếp từ chỗ dở: giữ các khúc đã dịch xong, chỉ giao lại khúc còn thiếu; lỗi kiểm định ở bước đóng gói được sửa ngay trong tệp của khúc chứa trang lỗi.
+- Chia sách khi môi trường không có PyMuPDF (bộ dự phòng) không còn chép kèm những trang mà liên kết trong sách trỏ tới, nên các phần không bị phình dung lượng: thử trên 8 tài liệu tiếng Trung có liên kết, các phần nay ngang bản chia bằng PyMuPDF (chênh dưới 1%).
+- Hình chụp hay biểu đồ bị mờ chữ được làm lại bằng cách dựng riêng trang đó ở độ phân giải cao rồi cắt lại, không phải chạy lại bước tách hình cho cả tài liệu.
+
 ## [0.1.9] - 2026-12-17
 - (Theo `skill-luka-loop` 1.0.41) Sơ đồ đơn giản (lưu đồ, cây quyết định, sơ đồ tổ chức, chu trình, làn xử lý, sơ đồ kiến trúc…) nay có thể được dựng lại bằng một hình SVG nằm ngay trong trang, thay cho ô HTML kèm lớp đường nối. Đường gấp khúc, vòng lặp, rẽ nhánh và hợp nhánh vì thế nối đúng vào từng ô, chữ được ngắt dòng gọn trong ô. Hình co giãn theo đúng chỗ của nó trong bản gốc (cả bề ngang trang, trang rộng hay một cột của bố cục 2 cột) và chữ trong sơ đồ không nhỏ hơn cỡ 13. Biểu đồ số liệu, hình kỹ thuật và ảnh chụp vẫn giữ nguyên ảnh gốc, không bị vẽ lại.
 
