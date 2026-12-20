@@ -126,7 +126,7 @@ Nếu muốn chia một cuốn sách lớn thành các phần nhỏ hơn, bạn 
 
 <p align="center">
   <img src="images/05-01.png" alt="Cuốn Algorithms của Giáo sư Jeff Erickson">
-   <br><em>Ví dụ chia cuốn Algorithms của Giáo sư Jeff Erickson thành các chương.</em>
+   <br><em>Ví dụ chia một cuốn sách tiếng Trung thành các chương.</em>
 </p>
 
 Tính năng này đặc biệt hữu ích nếu bạn chỉ muốn dịch một hoặc vài chương cụ thể trong cuốn sách.
