@@ -2,6 +2,12 @@
 
 Phiên bản hiện tại của Skill ghi trong tệp [version.txt](./version.txt). Bản phát hành đầy đủ xem tại [GitHub Releases](https://github.com/kiencang/cn-skill-luka-loop/releases).
 
+## [0.2.3] - 2026-12-20
+- Nâng chất lượng dịch tài liệu khoa học Trung–Việt trong `si_translation.md` theo thói quen của dịch thuật viên chuyên nghiệp: đọc nắm mạch cả đoạn để giữ đúng chủ ngữ qua các câu lược chủ ngữ (`话题链`), phá khung chuỗi giới từ lồng nhau ở đầu câu (`在…条件下，针对…问题，对…进行了…`) sang động từ tiếng Việt trực tiếp, và tự rà nhanh bản dịch (gọt cụm Hán hóa, đối chiếu con số, đơn vị và biên logic) trước khi chốt từng lô.
+- Giữ chặt biên logic và rào đón khoa học: phân biệt điều kiện đủ `只要…就…` với điều kiện cần `只有…才…`, giữ đúng sắc thái `未必 / 不一定` (*chưa chắc đã*, không đẩy thành *không*), và không rút gọn phủ định bằng chứng (`未发现…`, `未见显著差异`) thành *"không có..."*.
+- Chuẩn hóa thuật ngữ và chú thích trong ngoặc: thay các ví dụ đời thường bằng bẫy thuật ngữ khoa học hay dịch lệch (`实验`/`试验`, `精度`/`准确度`/`精密度`, `表征`, `响应`, `拟合`, `文献`); mở ngoặc tiếng Anh ở lần đầu (khi cần) cho thuật ngữ khoa học quốc tế, chỉ mở ngoặc chữ Hán cho tên riêng, cơ quan hoặc khái niệm đặc thù Trung Quốc/Đài Loan.
+- Siết độ chính xác số liệu và đồng bộ ví dụ mẫu: sửa ví dụ `不良率降至0.5%以下` khớp đúng quy tắc tính mốc (*không quá 0,5%*), phân biệt `余` (*hơn*), `近` (*gần*), `约/左右` (*khoảng*) và thứ tự `分别为`; giữ nguyên dấu chấm trong số mục (`Mục 2.1.3`), số phiên bản và mã tiêu chuẩn; bảng biểu có nhiều đơn vị truyền thống (`斤`, `亩`…) giữ gọn ô và ghi chú thích quy đổi dưới bảng.
+
 ## [0.2.2] - 2026-12-20
 - (Theo `skill-luka-loop` 1.0.42–1.0.44) Bản dịch in ra PDF đẹp như trên màn hình: mở tệp HTML bằng Chrome hoặc Edge, nhấn **Ctrl+P** rồi chọn **Lưu dưới dạng PDF**, mỗi trang của bản dịch thành đúng một trang PDF cùng kích thước, giữ nguyên bố cục, màu nền, bảng, sơ đồ và công thức (không còn bị ép về khổ A4 với chữ nhỏ và lề rộng). Không cần chỉnh khổ giấy hay lề trong hộp thoại in. Thông báo cuối của Agent hướng dẫn luôn cách làm này; các ghi chú in khổ A4 còn sót trong chỉ dẫn bố cục được bỏ đi. Cách hiển thị trên màn hình không thay đổi. Nên in từ máy tính, cửa sổ trình duyệt mở rộng bình thường: nếu cửa sổ hẹp hơn trang (điện thoại, cửa sổ thu nhỏ), trang được in theo khổ tỷ lệ A4 dự phòng. Thử trọn luồng với Gemini Hydrogen Medium trên bài báo tiếng Trung 4 trang (2 cột, 6 bảng) rồi xuất PDF bằng Chrome: 4/4 trang khớp đúng kích thước hiển thị trên màn hình.
 
