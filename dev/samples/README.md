@@ -56,3 +56,28 @@ Chạy mô phỏng 2 tầng trên **`Gemini Hydrogen (Medium)`** (1 Agent chính
 - **Xuất PDF kiểu Ctrl+P bằng Chrome (`1440×900`, `preferCSSPageSize: true`):** đạt **50/50 trang**, `0` lỗi CSP/JS, `0/50` trang lệch kích thước (`> 2px`) so với HTML trên màn hình (chiều cao trang linh động `812–933 px`), render sạch 3 `mjx-container`.
 - **Điểm nhỏ ghi nhận:** cột số liệu của `Bảng 1` được Layout Khúc 2 căn trái ở trang 26 nhưng Layout Khúc 3 gắn `.num` căn phải ở trang 27 (khác biệt nhẹ khi 2 subagent Layout chạy song song).
 
+---
+
+## `header-footer-consistency-test.pdf`: đồng nhất running header & footer giữa các khúc (36 trang)
+
+Tài liệu tiếng Trung giản thể tối giản dài 36 trang (mỗi trang chỉ 1–2 câu văn ngắn, 0 hình ảnh, 0 bảng biểu, `237.625` bytes) dùng để kiểm tra độ thống nhất từng chữ của tiêu đề lặp đầu trang (`[HEADER]`) và chân trang (`[FOOTER]`) qua nhiều ranh giới khúc nhờ `work/glossary.md`. Với ngưỡng mặc định (`> 30` trang, tối đa `16` trang/khúc), `plan-chunks` chia thành **3 khúc** (`1–12`, `13–24`, `25–36`) với 2 ranh giới `12/13` và `24/25`.
+
+Dựng lại tệp PDF bằng `python -B dev/make_header_footer_test_pdf.py` (cần PyMuPDF và một font chữ Hán hệ thống).
+
+| Trang | Nội dung cài sẵn | Kết quả mong đợi |
+|---|---|---|
+| 1 | Trang bìa (không có header/footer) | Không tự thêm tiêu đề chạy hay chân trang |
+| Trang chẵn (`2, 4, …, 36`) | Header dài cố định nhiều phương án dịch: `城市韧性供水管网运行维护与应急保障实用技术手册` | Khúc 1 chốt vào `work/glossary.md`; cả `18/18` trang chẵn qua cả 2 ranh giới `12/13` và `24/25` khớp từng chữ |
+| Trang lẻ Chương 1 (`3, 5, …, 21`) | Header Chương 1 vắt qua ranh giới `12/13`: `第一章 供水管道长期状态评估与漏损综合控制方法` | Khúc 1 chốt vào `work/glossary.md`; cả `10/10` trang (gồm trang `13–21` thuộc Khúc 2) khớp từng chữ |
+| Trang lẻ Chương 2 (`23, 25, …, 35`) | Header Chương 2 bắt đầu ở trang `22` (Khúc 2) và **vắt qua ranh giới `24/25`** sang Khúc 3: `第二章 应急水压调控机制与现场阀门检修管理规范` | Khúc 2 ghi nối thêm mẫu Chương 2 vào `work/glossary.md` (không sửa đè Chương 1); Khúc 3 đọc và dùng đúng từng chữ cho cả `7/7` trang |
+| Mọi trang `2–36` | Footer dài kèm số trang: `市政给排水工程技术指导丛书 · 修订参考版 — 第 N 页` | Ghi 1 mẫu chung `… — Trang N` vào `work/glossary.md` (không ghi từng số trang); cả `35/35` trang qua 3 khúc khớp từng chữ |
+
+### Kết quả chạy thử với Gemini Hydrogen Medium (2026-12-20)
+
+Chạy mô phỏng 2 tầng trên **`Gemini Hydrogen (Medium)`** (1 Agent chính + 6 subagent con: 3 Dịch tuần tự, 3 Layout song song, trên bản gộp 5 tệp trong môi trường Debian 12 / Python 3.11.2; thời gian 5 phút 40 giây):
+
+- `check-chunks` và `pack_html.py --plan` đạt ngay lần chạy đầu (`36/36` trang, `0` liên kết gãy).
+- `work/glossary.md`: Khúc 1 tự ghi đủ 3 mẫu `[HEADER]`/`[FOOTER]`; Khúc 2 giữ nguyên mục cũ và ghi nối thêm đúng dòng `[HEADER]` Chương 2; Khúc 3 đọc lại và bám nguyên từng chữ.
+- Độ khớp từng ký tự trên HTML 36 trang: **100%** cho cả 4 nhóm — trang 1 không có header/footer, `18/18` trang chẵn qua 2 ranh giới khớp 1 bản duy nhất, `10/10` trang lẻ Chương 1 qua ranh giới `12/13` khớp 1 bản duy nhất, `7/7` trang lẻ Chương 2 qua ranh giới `24/25` khớp 1 bản duy nhất và `35/35` footer khớp đúng 1 mẫu duy nhất (`… — Trang <N>`).
+
+
