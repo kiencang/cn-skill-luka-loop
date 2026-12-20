@@ -2,6 +2,10 @@
 
 Phiên bản hiện tại của Skill ghi trong tệp [version.txt](./version.txt). Bản phát hành đầy đủ xem tại [GitHub Releases](https://github.com/kiencang/cn-skill-luka-loop/releases).
 
+## [0.2.4] - 2026-12-20
+- (Theo `skill-luka-loop` 1.0.46) Tiêu đề lặp đầu trang và chân trang (`[HEADER]`/`[FOOTER]`) nay được giữ thống nhất xuyên suốt cả tài liệu dài: khi chia lô hoặc chia khúc bằng subagent, khúc đầu chốt mẫu tiêu đề lặp đầu trang và chân trang (kiểu ghi `Trang N`) ngay trong bảng thuật ngữ dùng chung `work/glossary.md`, các khúc sau bám theo và chỉ ghi nối thêm dòng mới khi sang chương mới đổi header. Thử trên tài liệu tiếng Trung 36 trang (3 khúc, đổi chương vắt ranh giới khúc 2/3) với Gemini Hydrogen Medium: khớp 100% từng chữ trên cả 36 trang.
+- Gói tải về `cn-skill-luka-loop.zip` gọn hơn: loại `README.md` khỏi gói (tài liệu hướng dẫn cùng ảnh minh họa vẫn ở trang GitHub; giữ nguyên `version.txt`, `LICENSE`, `THIRD_PARTY_NOTICES.md` và toàn bộ chỉ dẫn/script của skill).
+
 ## [0.2.3] - 2026-12-20
 - Nâng chất lượng dịch tài liệu khoa học Trung–Việt trong `si_translation.md` theo thói quen của dịch thuật viên chuyên nghiệp: đọc nắm mạch cả đoạn để giữ đúng chủ ngữ qua các câu lược chủ ngữ (`话题链`), phá khung chuỗi giới từ lồng nhau ở đầu câu (`在…条件下，针对…问题，对…进行了…`) sang động từ tiếng Việt trực tiếp, và tự rà nhanh bản dịch (gọt cụm Hán hóa, đối chiếu con số, đơn vị và biên logic) trước khi chốt từng lô.
 - Giữ chặt biên logic và rào đón khoa học: phân biệt điều kiện đủ `只要…就…` với điều kiện cần `只有…才…`, giữ đúng sắc thái `未必 / 不一定` (*chưa chắc đã*, không đẩy thành *không*), và không rút gọn phủ định bằng chứng (`未发现…`, `未见显著差异`) thành *"không có..."*.
