@@ -90,7 +90,7 @@ Bấm chọn **Tùy chỉnh** > **Kỹ năng** > **Tạo**.
 ### Bước 3: Cuối cùng bấm `Tạo` để nhập Skill vào Gemini
 
 <p align="center">
-  <img src="images/03-01.png" alt="Bước 3: bấm Tạo">
+  <img src="images/03-02.png" alt="Bước 3: bấm Tạo">
 </p>
 
 Bạn thấy thông báo: `Đã tạo kỹ năng` là OK. F5 lại trang bạn sẽ thấy Skill đã được cài đặt.
@@ -98,7 +98,7 @@ Bạn thấy thông báo: `Đã tạo kỹ năng` là OK. F5 lại trang bạn s
 ## Dịch tài liệu
 
 <p align="center">
-  <img src="images/04.png" alt="Dịch với Skill đã nạp">
+  <img src="images/04-01.png" alt="Dịch với Skill đã nạp">
 </p>
 
 Bây giờ bạn vào mục `Nhiệm vụ` (Task) trên Gemini tải lên một file PDF và gõ: `Dịch sang tiếng Việt.` là nó sẽ tạo trang HTML bản dịch cho bạn. HTML là định dạng web, mở được bằng bất kỳ trình duyệt nào (Chrome, Safari, Cốc Cốc, Firefox, v.v..).
