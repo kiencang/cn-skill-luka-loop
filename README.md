@@ -125,7 +125,7 @@ Khi xong, bạn có thể đọc bản dịch ngay trong luồng làm việc c�
 Nếu muốn chia một cuốn sách lớn thành các phần nhỏ hơn, bạn hãy gửi yêu cầu: `Chia cuốn sách này thành các chương.`
 
 <p align="center">
-  <img src="images/05-01.png" alt="Cuốn Algorithms của Giáo sư Jeff Erickson">
+  <img src="images/05-01.png" alt="Ví dụ chia một cuốn sách tiếng Trung thành các chương">
    <br><em>Ví dụ chia một cuốn sách tiếng Trung thành các chương.</em>
 </p>
 
