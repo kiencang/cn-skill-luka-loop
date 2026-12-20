@@ -2,6 +2,9 @@
 
 Phiên bản hiện tại của Skill ghi trong tệp [version.txt](./version.txt). Bản phát hành đầy đủ xem tại [GitHub Releases](https://github.com/kiencang/cn-skill-luka-loop/releases).
 
+## [0.2.2] - 2026-12-20
+- (Theo `skill-luka-loop` 1.0.42–1.0.44) Bản dịch in ra PDF đẹp như trên màn hình: mở tệp HTML bằng Chrome hoặc Edge, nhấn **Ctrl+P** rồi chọn **Lưu dưới dạng PDF**, mỗi trang của bản dịch thành đúng một trang PDF cùng kích thước, giữ nguyên bố cục, màu nền, bảng, sơ đồ và công thức (không còn bị ép về khổ A4 với chữ nhỏ và lề rộng). Không cần chỉnh khổ giấy hay lề trong hộp thoại in. Thông báo cuối của Agent hướng dẫn luôn cách làm này; các ghi chú in khổ A4 còn sót trong chỉ dẫn bố cục được bỏ đi. Cách hiển thị trên màn hình không thay đổi. Nên in từ máy tính, cửa sổ trình duyệt mở rộng bình thường: nếu cửa sổ hẹp hơn trang (điện thoại, cửa sổ thu nhỏ), trang được in theo khổ tỷ lệ A4 dự phòng. Thử trọn luồng với Gemini Hydrogen Medium trên bài báo tiếng Trung 4 trang (2 cột, 6 bảng) rồi xuất PDF bằng Chrome: 4/4 trang khớp đúng kích thước hiển thị trên màn hình.
+
 ## [0.2.1] - 2026-12-19
 - Chỉ dẫn dịch cân bằng hơn giữa các thể loại, không còn nghiêng về y học cổ truyền: hai ví dụ mẫu mới cho văn bản báo cáo, chính sách (lược động từ đệm như `进行`, `推进…工作`, và dịch `我国` thành *Trung Quốc*) và cho tài liệu kỹ thuật chữ phồn thể (từ đồng hình khác nghĩa như `資料` là *dữ liệu*, `檢討` là *rà soát*; câu không chủ ngữ), thay cho ví dụ đơn thuốc Đông y. Phần Đông y được rút gọn nhưng vẫn giữ các quy tắc chính: thuật ngữ Hán Việt chuẩn, giữ đủ chữ bào chế, không tự đồng nhất bệnh danh Đông y với bệnh Tây y.
 - Đơn vị cổ (`斤`, `两`, `钱`, `分`, `升`…) giữ nguyên tên Hán Việt và không tự quy đổi trong mọi văn bản cổ, không chỉ trong y văn; `我国` dịch thành tên quốc gia hoặc vùng lãnh thổ tương ứng (*Trung Quốc*, hoặc *Đài Loan* với tài liệu xuất bản tại Đài Loan).
