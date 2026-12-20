@@ -125,7 +125,7 @@ Khi xong, bạn có thể đọc bản dịch ngay trong luồng làm việc c�
 Nếu muốn chia một cuốn sách lớn thành các phần nhỏ hơn, bạn hãy gửi yêu cầu: `Chia cuốn sách này thành các chương.`
 
 <p align="center">
-  <img src="images/05.png" alt="Cuốn Algorithms của Giáo sư Jeff Erickson">
+  <img src="images/05-01.png" alt="Cuốn Algorithms của Giáo sư Jeff Erickson">
    <br><em>Ví dụ chia cuốn Algorithms của Giáo sư Jeff Erickson thành các chương.</em>
 </p>
 
@@ -156,7 +156,7 @@ Có 2 thông tin:
 Nếu muốn xóa Skill, bạn vào mục `Tùy chỉnh` > `Kỹ năng` và xóa nó đi. Khi xóa Skill các tính năng của cn-skill-luka-loop sẽ không áp dụng cho tài khoản của bạn nữa. Nôm na thì nó giống như mình gỡ một phần mềm khỏi máy tính vậy.
 
 <p align="center">
-  <img src="images/06.png" alt="Xóa Skill">
+  <img src="images/06-01.png" alt="Xóa Skill">
    <br><em>Xóa Skill.</em>
 </p>
 
