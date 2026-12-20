@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any
 from path_guards import (
     assert_local_no_unc_path,
     get_allowed_crop_input_roots,
+    is_reparse_point,
     resolve_safe_crop_input_file,
     resolve_safe_crop_out_file,
     resolve_safe_out_directory,
@@ -41,6 +42,8 @@ SCAN_PAGE_MIN_COVER = 0.85  # one image covering this share of the page makes it
 MAX_IMAGE_FILE_BYTES = 50 * 1024 * 1024  # 50 MB per image file
 MAX_IMAGE_PIXELS = 50_000_000  # 50 MP max decoded image pixels
 MAX_IMAGE_DIM = 16000  # 16,000 px max single dimension
+MAX_CROP_SPEC_BYTES = 10 * 1024 * 1024  # 10 MB per crop --spec JSON
+MAX_CROP_ITEMS = MAX_EXTRACTED_FIGURES  # max crop entries per spec
 
 
 def compute_safe_render_zoom(width_pt: float, height_pt: float, desired_zoom: float) -> tuple[float, bool]:
@@ -276,6 +279,8 @@ def render_pages(
     """Render selected PDF pages to opaque white-background PNGs (`page_1.png`, ...)."""
     pm = ensure_pymupdf()
     assert_local_no_unc_path(pdf_path, "--pdf")
+    if is_reparse_point(pdf_path):
+        raise ValueError(f"Refusing --pdf that is a symlink/junction (ReparsePoint): {pdf_path}")
     if not pdf_path.is_file():
         raise FileNotFoundError(f"PDF not found: {pdf_path}")
     if not math.isfinite(scale) or scale < 0.5 or scale > 10.0:
@@ -453,6 +458,17 @@ def crop_from_json(spec_path: Path, out_dir: Path) -> list[Path]:
     """Crop normalized [x0, y0, x1, y1] regions defined in JSON spec with optional white-border auto-trim."""
     pm = ensure_pymupdf()
     assert_local_no_unc_path(spec_path, "--spec")
+    if is_reparse_point(spec_path):
+        raise ValueError(f"Refusing --spec that is a symlink/junction (ReparsePoint): {spec_path}")
+    if not spec_path.is_file():
+        raise FileNotFoundError(f"JSON file not found: {spec_path}")
+    if spec_path.suffix.lower() != ".json":
+        raise ValueError(f"Refusing non-JSON --spec file (must end with '.json'): {spec_path}")
+    spec_bytes = spec_path.stat().st_size
+    if spec_bytes > MAX_CROP_SPEC_BYTES:
+        raise ValueError(
+            f"Refusing oversized --spec file ({spec_bytes:,} bytes > {MAX_CROP_SPEC_BYTES:,} byte limit): {spec_path}"
+        )
     raw = _read_json_utf8(spec_path)
     if isinstance(raw, dict) and "items" in raw:
         items = raw["items"]
@@ -464,6 +480,8 @@ def crop_from_json(spec_path: Path, out_dir: Path) -> list[Path]:
         raise ValueError(f"Crop spec JSON must be an array or object with 'items': {spec_path}")
     if not isinstance(items, list):
         raise ValueError(f"Invalid crop spec items list in {spec_path}")
+    if len(items) > MAX_CROP_ITEMS:
+        raise ValueError(f"Crop spec exceeds safety limit ({len(items):,} > {MAX_CROP_ITEMS:,} items): {spec_path}")
 
     safe_out_dir = resolve_safe_out_directory(out_dir, "--out-dir", create=True)
     abs_json = Path(os.path.abspath(str(spec_path)))
