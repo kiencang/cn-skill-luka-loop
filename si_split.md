@@ -9,7 +9,7 @@
 Quy trình gồm **2 bước** nếu sách đã có sẵn danh mục chương chuẩn, hoặc **3 bước** nếu cần phân tích mục lục in.
 
 > **PHẠM VI CỨNG:**
-> - **Công cụ chỉ nhận sách PDF nằm trong thư mục `input/`** Nếu tệp người dùng đưa nằm chỗ khác, chép vào `input/` trước: `mkdir -p input && cp -- '<đường_dẫn_tệp>.pdf' 'input/'`. Sách có lớp chữ được chia theo chương. Sách scan (thuần ảnh) không dò được chương, nên công cụ tự chia thành các phần đều nhau, mỗi phần tối đa `35` trang (xem mục **Sách scan** ở A1).
+> - **Công cụ chỉ nhận sách PDF nằm trong thư mục `input/`.** Nếu tệp người dùng đưa nằm chỗ khác, chép vào `input/` trước: `mkdir -p input && cp -- '<đường_dẫn_tệp>.pdf' 'input/'`. Sách có lớp chữ được chia theo chương. Sách scan (thuần ảnh) không dò được chương, nên công cụ tự chia thành các phần đều nhau, mỗi phần tối đa `35` trang (xem mục **Sách scan** ở A1).
 > - **Đầu ra ghi vào `artifacts/file_generation/ttl=63d/intermediate/book-split/<tên_sách>/`** (vùng lưu lâu dài trên máy chủ) (tự đánh số `<tên_sách>_2`, `_3` nếu đã tồn tại). Tệp kế hoạch `--plan-out` bắt buộc nằm trong `work/`.
 
 > **HẠN MỨC GỌI LỆNH & CHỐNG LẶP MÁY MÓC:**
