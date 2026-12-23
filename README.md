@@ -7,6 +7,7 @@ Skill cho **Gemini Task**: dịch tài liệu PDF tiếng Trung (giản thể v�
 
 > [!TIP]
 > ### ⬇️ Tải Skill CN Luka Loop: [cn-skill-luka-loop.zip](https://github.com/kiencang/cn-skill-luka-loop/releases/latest/download/cn-skill-luka-loop.zip)
+> ![Tổng lượt tải](https://img.shields.io/github/downloads/kiencang/cn-skill-luka-loop/total?label=L%C6%B0%E1%BB%A3t%20t%E1%BA%A3i&color=brightgreen)<br>
 > Luôn là bản mới nhất. Tải tệp này về máy, **không cần giải nén**, rồi tải lên Gemini Task theo [hướng dẫn cài đặt](#cài-đặt-skill) bên dưới.
 
 > [!IMPORTANT]
