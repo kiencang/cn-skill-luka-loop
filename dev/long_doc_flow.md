@@ -19,7 +19,7 @@ Ngưỡng 30 trang và cỡ khúc tối đa 16 trang là của repo này; bản 
 | Vai | Ngữ cảnh | Ghi |
 |---|---|---|
 | **Agent chính (coordinator)** | Giữ gọn: không tự dịch, không tự dựng HTML, không mở hàng chục ảnh trang | `work/chunks/plan.json` (qua `plan-chunks`), `work/theme_head.html`; gửi brief mẫu, không chuyển nội dung nào giữa các khúc |
-| **Subagent Dịch** (1 subagent mới / khúc, chạy **tuần tự**) | Sạch: `si_translation.md` + manifest khúc + PDF khúc + ảnh trang scan của khúc + trang cuối khúc trước | `work/chunks/chunk_XX.md`, ghi nối `work/glossary.md` |
+| **Subagent Dịch** (1 subagent mới / khúc, chạy **tuần tự**) | Sạch: `si_translation_<lang>.md` (`zh`/`ja`/`ko`) + manifest khúc + PDF khúc + ảnh trang scan của khúc + trang cuối khúc trước | `work/chunks/chunk_XX.md`, ghi nối `work/glossary.md` |
 | **Subagent Layout** (1 / khúc, **song song cuốn chiếu** tối đa 3–4) | Sạch: `si_layout.md` + `theme_head.html` + `chunk_XX.md` + ảnh trang | `work/chunks/chunk_XX_sections.html` |
 | **Python** (`extract_pdf_assets.py`, `pack_html.py`) | — | Kế hoạch khúc, PDF khúc, kiểm tra, lắp ghép `work/draft.html`, Auto-QA, tệp HTML cuối |
 
@@ -27,7 +27,7 @@ Không có subagent dịch ảnh: nhãn chữ trên hình được dịch ở Ph
 
 Quy tắc chung (đầu `si_long_doc.md`):
 
-- **Subagent không đọc `si_long_doc.md`.** Quy tắc chỉ tới được subagent qua brief, nên Mục 2 và Mục 3b mỗi mục có một khối *Brief mẫu* mà Agent chính gửi **nguyên văn**, chỉ thay `<WORKDIR>`, `<PDF_PATH>`, `<XX>`. Mọi đường dẫn khác subagent tự lấy trong `chunk_XX_manifest.json`.
+- **Subagent không đọc `si_long_doc.md`.** Quy tắc chỉ tới được subagent qua brief, nên Mục 2 và Mục 3b mỗi mục có một khối *Brief mẫu* mà Agent chính gửi **nguyên văn**, chỉ thay `<WORKDIR>`, `<PDF_PATH>`, `<XX>` (và `<SI_TRANSLATION>` ở Mục 2 bằng đúng tệp `si_translation_zh.md` / `si_translation_ja.md` / `si_translation_ko.md` đã chọn ở Bước 1). Mọi đường dẫn khác subagent tự lấy trong `chunk_XX_manifest.json`.
 - Agent chính lấy `<WORKDIR>` bằng `pwd`; mọi lệnh của subagent bắt đầu bằng `cd '<WORKDIR>' && ...`, vì mỗi subagent có thư mục mặc định riêng.
 - `<PDF_PATH>` (dòng `Resolved PDF -> ...` của Bước 1) **chỉ** dùng làm tham số cho lệnh `render`; subagent không tự mở đọc PDF gốc.
 - Luôn tạo subagent **mới** cho mỗi khúc, không dùng lại.
@@ -43,7 +43,7 @@ Quy tắc chung (đầu `si_long_doc.md`):
 | `work/chunks/chunk_XX_manifest.json` | `plan-chunks` | Subagent Dịch, Subagent Layout (mọi đường dẫn của khúc và khúc trước) |
 | `work/chunks/chunk_XX.pdf` | `plan-chunks --pdf` | Subagent Dịch |
 | `work/chunks/chunk_XX.md` | Subagent Dịch | `check-chunks`, Subagent Layout, kiểm tra tụt chữ khi lắp ghép |
-| `work/glossary.md` | Subagent Dịch (khúc 1 tạo, các khúc sau ghi nối; mục từ `- <chữ Hán> → <tiếng Việt>`) | Các khúc dịch sau |
+| `work/glossary.md` | Subagent Dịch (khúc 1 tạo, các khúc sau ghi nối; mục từ `- <chữ gốc CJK> → <tiếng Việt>`) | Các khúc dịch sau |
 | `work/pages/page_<p>.png` | `render`, theo nhu cầu | Đọc chữ trang scan và cắt hình (Pha Dịch), Global CSS, Layout |
 | `work/theme_head.html` | Agent chính (Mục 3a) | Subagent Layout, lắp ghép |
 | `work/chunks/chunk_XX_sections.html` | Subagent Layout | Lắp ghép |
@@ -56,7 +56,7 @@ Quy tắc chung (đầu `si_long_doc.md`):
 ### Bước 0–1 (chung với luồng trực tiếp)
 
 1. `get_skill_resources` một lần, gắn liên kết `scripts`, kiểm tra PyMuPDF (không có thì dùng bộ dự phòng pypdf + pdfplumber + Pillow + pdftoppm).
-2. `extract --pdf '<input.pdf>' --out-dir 'work/assets'` → `manifest.json` (`pdf` là **tên tệp**, `total_pages`, `scanned_pages`, `manual_crop_pages`, `figures[]`), đồng thời đọc `si_translation.md` một lần.
+2. `extract --pdf '<input.pdf>' --out-dir 'work/assets'` → `manifest.json` (`pdf` là **tên tệp**, `total_pages`, `scanned_pages`, `manual_crop_pages`, `figures[]`), đồng thời đọc đúng 1 tệp `si_translation_<lang>.md` (`zh`/`ja`/`ko`) theo ngôn ngữ nguồn một lần.
 3. Thấy `total_pages > 30` → nạp `si_long_doc.md` một lần.
 
 ### Mục 1 — Lập kế hoạch khúc (`plan-chunks`)
@@ -95,15 +95,15 @@ Các khúc dịch lần lượt `chunk_01 → chunk_02 → …`; khúc sau chỉ
 
 Mỗi Subagent Dịch (theo brief mẫu của Mục 2):
 
-1. Đọc `si_translation.md`, `chunk_XX_manifest.json` (hiểu `work/translated.md` là `md_file`), rồi `pdf_file`. Trang 1 của tệp là trang gốc `start_page`; nếu có `lookahead_page`, trang cuối của tệp là trang đó, **chỉ đọc để nối câu, không dịch**. Số trong `<!-- p:N -->` luôn là số trang gốc.
-2. **Trang scan:** mỗi trang trong `scanned_pages` được `render` riêng (theo độ phân giải gốc của ảnh, tối đa 2.500 px) và đọc chữ từ ảnh `work/pages/page_<p>.png`, như `si_translation.md` mục 1.1 yêu cầu: ảnh trang trong PDF khúc không đủ nét cho chữ Hán nhỏ. Đây là điểm khác bản Anh–Việt (ở đó Pha Dịch chỉ render khi cần cắt hình).
+1. Đọc đúng tệp `<SI_TRANSLATION>` (`si_translation_zh.md` / `si_translation_ja.md` / `si_translation_ko.md`), `chunk_XX_manifest.json` (hiểu `work/translated.md` là `md_file`), rồi `pdf_file`. Trang 1 của tệp là trang gốc `start_page`; nếu có `lookahead_page`, trang cuối của tệp là trang đó, **chỉ đọc để nối câu, không dịch**. Số trong `<!-- p:N -->` luôn là số trang gốc.
+2. **Trang scan:** mỗi trang trong `scanned_pages` được `render` riêng (theo độ phân giải gốc của ảnh, tối đa 2.500 px) và đọc chữ từ ảnh `work/pages/page_<p>.png`, như `si_translation_<lang>.md` mục 1.1 yêu cầu: ảnh trang trong PDF khúc không đủ nét cho chữ CJK nhỏ. Đây là điểm khác bản Anh–Việt (ở đó Pha Dịch chỉ render khi cần cắt hình).
 3. **Hình:** mở xem các ảnh hình đã tách của khúc. Trang trong `scanned_pages` hoặc `manual_crop_pages` (hình chưa được tách), và hình Nhóm B bị sót hay cắt hỏng: render đúng trang đó (nếu chưa có), ghi `work/chunks/chunk_XX_crop_spec.json`, chạy `crop`, mở xem ảnh vừa cắt (không cắt sơ đồ Nhóm A). Quy tắc này vốn ở Phụ lục `SKILL.md`, mà subagent không đọc, nên được chép vào brief. Pha Dịch không render trang nào khác; Pha Layout tự render phần còn thiếu.
-4. **Thuật ngữ:** khúc 1 tạo `work/glossary.md` (theo Mục 3 của `si_translation.md`, gồm cả mẫu `[HEADER]`/`[FOOTER]` lặp); các khúc sau đọc và chỉ ghi nối mục mới, không sửa mục cũ.
+4. **Thuật ngữ:** khúc 1 tạo `work/glossary.md` (theo Mục 3 của `<SI_TRANSLATION>`, gồm cả mẫu `[HEADER]`/`[FOOTER]` lặp); các khúc sau đọc và chỉ ghi nối mục mới, không sửa mục cũ.
 5. **Ranh giới khúc** (không dịch trùng trang nào):
    - *Nhìn lùi* (từ khúc 2): đọc đúng khối trang cuối `<!-- p:start_page-1 --> … <!-- /p:start_page-1 -->` của `prev_md_file` (tìm bằng `grep -n`, chỉ đọc đoạn đó) để giữ văn phong, đại từ, thuật ngữ, mục và bảng đang dở; bảng vắt trang thì khối này đã có dòng tiêu đề bảng bằng tiếng Việt. Không xem ảnh trang trước. Nếu mảnh câu cuối của khối đó đi kèm `<!-- cont -->`, trang `start_page` mở đầu (sau `[HEADER]` nếu có) bằng `<!-- cont -->` rồi dịch phần còn lại của câu gốc cho nối liền đúng ngữ pháp với mảnh đầu; khối kết thúc trọn câu thì không thêm `cont`, không dịch lặp.
    - *Nhìn tới* (mọi khúc trừ khúc cuối): nếu trang `end_page` dừng giữa câu, đọc trang cuối của `pdf_file` (trang gốc `end_page + 1`) để hiểu trọn câu, dịch mảnh đầu cho khớp ý cả câu, đặt `<!-- cont -->` ngay sau nó ở cuối trang `end_page`; **không** dịch phần còn lại và **không** ghi `<!-- p:end_page+1 -->`. Câu tiếng Trung thường phải đảo trật tự khi sang tiếng Việt, nên mảnh đầu dịch theo ý cả câu chứ không cắt đúng chỗ ngắt của bản gốc.
    - Như một người dịch tiếp bản dở của đồng nghiệp: khúc sau dựa vào chính những gì khúc trước đã viết, nên không cần tệp trung gian hay kiểm tra riêng cho mối nối. Bản Anh–Việt đã thử và bỏ cách dùng tệp mảnh câu `chunk_XX_carry.md` (khúc trước ghi nửa sau câu cho khúc sau chép lại): cách đó máy móc, thêm nhiều chỗ hỏng và kéo theo cả một bộ kiểm tra.
-6. Ghi `md_file` theo Mục 4 của `si_translation.md`: khúc `<= 6` trang ghi một lần, dài hơn thì ghi nối từng lô 5–6 trang; đủ cặp `<!-- p:N --> … <!-- /p:N -->` cho mọi trang, dịch đủ 100%.
+6. Ghi `md_file` theo Mục 4 của `<SI_TRANSLATION>`: khúc `<= 6` trang ghi một lần, dài hơn thì ghi nối từng lô 5–6 trang; đủ cặp `<!-- p:N --> … <!-- /p:N -->` cho mọi trang, dịch đủ 100%.
 7. Báo 2–3 dòng: `md_file`, khoảng trang, OK/lỗi.
 
 ### Kiểm tra Pha Dịch (`check-chunks`)
@@ -151,7 +151,7 @@ python3 -B scripts/pack_html.py --head 'work/theme_head.html' --plan 'work/chunk
    - tổng thể phải đúng trang `1..total_pages`.
 
    Đạt thì: phần đầu của `theme_head.html` (tới trước `</head>`) + mọi `<style>` cục bộ được chuyển lên `<head>` + `</head><body>` + các mảnh section nối nhau → ghi `work/draft.html`, in `Assembled K chunks (N pages) -> work/draft.html`.
-2. **Đóng gói** (`packager.py`, dùng chung với luồng trực tiếp): nhúng ảnh Base64 (nén JPEG/co ảnh theo `--jpeg-quality`, `--max-width`), chèn script chặn link trong công thức MathJax nếu có, chạy 10 mục Auto-QA (mục 10: ngoặc `《》`/`「」`/`『』` bọc chữ không có chữ Hán), thêm CSP, ghi tệp đích (tự đánh số `_2`, `_3` nếu trùng), rồi mới xóa `work/`.
+2. **Đóng gói** (`packager.py`, dùng chung với luồng trực tiếp): nhúng ảnh Base64 (nén JPEG/co ảnh theo `--jpeg-quality`, `--max-width`), chèn script chặn link trong công thức MathJax nếu có, chạy 10 mục Auto-QA (mục 10: ngoặc `《》`/`「」`/`『』` bọc chữ không có chữ CJK), thêm CSP, ghi tệp đích (tự đánh số `_2`, `_3` nếu trùng), rồi mới xóa `work/`.
 3. **QA trượt:** không tạo tệp đích, giữ nguyên `work/`. Lỗi lắp ghép nêu sẵn khúc và trang. Lỗi Auto-QA không nêu trang thì `grep -n` trong `work/draft.html` (không mở đọc cả tệp) để biết `pdf-page-N`, rồi sửa `chunk_XX_sections.html` chứa trang đó; lỗi ở `<head>` sửa trong `theme_head.html`. Sửa xong chạy lại đúng lệnh trên.
 
 ## 5. Lỗi giữa chừng và làm tiếp
@@ -169,7 +169,7 @@ python3 -B scripts/pack_html.py --head 'work/theme_head.html' --plan 'work/chunk
 - **Agent chính:** không đọc `chunk_XX.md` hay `draft.html` trọn vẹn; dùng số liệu stdout và `grep -n`. Không chuyển nội dung giữa các khúc.
 - **Brief:** brief mẫu tốn khoảng 1–1,5 nghìn token đầu ra mỗi subagent, rẻ hơn để subagent đọc cả `si_long_doc.md` và không mất quy tắc như khi Agent chính tự tóm tắt.
 - **Nhìn lùi:** đọc đúng một khối trang Markdown, không xem ảnh trang trước.
-- **Phần đọc được giữ lại vì chất lượng:** mỗi Subagent Dịch đọc trọn `si_translation.md`, mỗi Subagent Layout đọc trọn `si_layout.md`; Subagent Dịch đọc trọn `glossary.md`; Subagent Layout mở ảnh trang theo cụm.
+- **Phần đọc được giữ lại vì chất lượng:** mỗi Subagent Dịch đọc trọn tệp `si_translation_<lang>.md` tương ứng, mỗi Subagent Layout đọc trọn `si_layout.md`; Subagent Dịch đọc trọn `glossary.md`; Subagent Layout mở ảnh trang theo cụm.
 - **Lỗi được gom:** `check-chunks` và lắp ghép báo hết lỗi một lần, tránh vòng sửa–chạy lại từng lỗi.
 - **Song song:** Pha Dịch tuần tự (glossary và nhìn lùi bản dịch khúc trước); Pha Layout song song 3–4 subagent.
 

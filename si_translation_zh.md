@@ -1,6 +1,6 @@
 # Bộ Quy tắc Chuyên Dịch Thuật Trung–Việt Học Thuật (`cjk-skill-luka-loop` — Pha Dịch Markdown)
 
-> Tài liệu chuyên trách **Dịch thuật thuần ngữ nghĩa** cho Bước 1 & Bước 2 của skill [`cjk-skill-luka-loop`](./SKILL.md), sinh tệp trung gian `work/translated.md`. *(Quy chuẩn thiết kế & HTML/CSS nằm riêng trong [`si_layout.md`](./si_layout.md) và chỉ nạp ở Bước 3.)*
+> Tài liệu chuyên trách **Dịch thuật thuần ngữ nghĩa Trung–Việt** cho Bước 1 & Bước 2 của skill [`cjk-skill-luka-loop`](./SKILL.md), sinh tệp trung gian `work/translated.md`. Chỉ nạp tệp này khi ngôn ngữ thân bài chính của PDF là **tiếng Trung (giản thể hoặc phồn thể)**. *(Quy chuẩn thiết kế & HTML/CSS nằm riêng trong [`si_layout.md`](./si_layout.md) và chỉ nạp ở Bước 3.)*
 
 ---
 
@@ -123,6 +123,7 @@ Lớp chữ (text layer) của PDF tiếng Trung **thường sai mã ký tự** 
 - **Tài liệu tham khảo (`参考文献`):** **KHÔNG DỊCH** và **giữ nguyên chữ gốc** toàn bộ thông tin thư mục (tác giả, năm, tiêu đề, tạp chí/NXB, tập/số/trang, mã loại tài liệu `[J]` `[M]` `[D]` `[N]` theo GB/T 7714, DOI/ISBN/URL) để người đọc tra cứu được; giữ y hệt định dạng in đậm/in nghiêng gốc và đầy đủ DOI/URL để Bước 3 tạo liên kết. Với mục bằng tiếng Trung, **thêm bản dịch tiêu đề trong ngoặc vuông** ngay sau tiêu đề gốc (vd `数字经济对碳排放的影响[J] [Ảnh hưởng của kinh tế số đến phát thải carbon]`). Mục tiếng Anh giữ nguyên, không thêm gì. Chú thích chân trang chỉ ghi nguồn (tác giả, tên sách/bài, trang) theo cùng quy tắc này; chú thích có câu giải thích thì dịch phần giải thích, giữ nguyên phần thư mục.
 - **Ký hiệu:** đối chiếu ảnh trang để không sai chữ Hy Lạp (`α`, `β`, `μ`, `Δ`), ký hiệu toán (`±`, `≤`, `≥`), chỉ số hóa học (`CO₂`, `Fe³⁺`) — đặc biệt khi lớp chữ dùng ký tự vùng riêng cho ký hiệu toán.
 - **Công thức toán học trong `work/translated.md`:** Dùng `\( ... \)` cho inline math; `\[ ... \]` cho block math (dùng môi trường LaTeX như `\begin{bmatrix}...\end{bmatrix}` cho ma trận; không dùng chữ/bảng thường giả lập công thức). **TUYỆT ĐỐI KHÔNG** bọc LaTeX trong backticks hay `<code>`/`<pre>`. **KHÔNG** định nghĩa macro (`\newcommand`, `\renewcommand`, `\def`, `\let`, `\newenvironment`...) và **KHÔNG** dùng lệnh riêng của MathJax (`\mmlToken`, `\bbox` — đóng khung dùng `\boxed{...}`, `\require`); khi câu văn nhắc tên một lệnh LaTeX, bọc trong backticks để Bước 3 chuyển thành `<code>`. Chữ Hán bên trong công thức dịch sang tiếng Việt và bọc bằng `\text{...}` (`\( v = \frac{s}{t},\ \text{với } s \text{ là quãng đường} \)`); **chừa khoảng trắng quanh `<` và `>`** (`\( x < y \)`) và viết `\%` cho ký hiệu phần trăm trong LaTeX (tránh bị hiểu là comment).
+
 ---
 
 ## 4. Quy chuẩn Định dạng Tệp Trung gian `work/translated.md` (Tối ưu Chất lượng & Token)

@@ -1,6 +1,6 @@
 # cjk-skill-luka-loop
 
-Skill cho **Gemini Task**: dịch tài liệu PDF tiếng Trung (giản thể và phồn thể) sang trang HTML tiếng Việt, giữ nguyên bố cục, hình ảnh và công thức. Đây là bản tiếng Trung của [skill-luka-loop](https://github.com/kiencang/skill-luka-loop) (bản dịch Anh–Việt).
+Skill cho **Gemini Task**: dịch tài liệu PDF **tiếng Trung (giản thể và phồn thể), tiếng Nhật và tiếng Hàn (CJK)** sang trang HTML tiếng Việt, giữ nguyên bố cục, hình ảnh và công thức. Đây là bản CJK (Trung–Nhật–Hàn) của [skill-luka-loop](https://github.com/kiencang/skill-luka-loop) (bản dịch Anh–Việt).
 
 > [!WARNING]
 > **Phiên bản thử nghiệm.** Skill đang trong giai đoạn thử nghiệm, có thể còn lỗi và sẽ thay đổi trong các bản sau. Hãy đối chiếu bản dịch với tài liệu gốc trước khi sử dụng.
@@ -14,9 +14,9 @@ Skill cho **Gemini Task**: dịch tài liệu PDF tiếng Trung (giản thể v�
 > Người dùng không nên tải lên nội dung vi phạm bản quyền hoặc các chính sách khác của Google. Xem thêm chính sách của Google tại đây: [https://policies.google.com/terms/generative-ai/use-policy](https://policies.google.com/terms/generative-ai/use-policy)
 
 ## Ưu điểm chính
-- Đọc được cả **chữ giản thể (简体) lẫn phồn thể (繁體)**, kể cả bản scan và sách in chữ dọc;
-- **Chỉ dẫn dịch dành riêng cho tài liệu khoa học, học thuật tiếng Trung**: tên người và địa danh phiên Hán Việt, tên nước ngoài trả về dạng gốc, quy đổi đúng `万`/`亿` và đơn vị đo truyền thống, thuật ngữ Đông y theo chuẩn Hán Việt;
-- Rất **nhỏ gọn**, chỉ khoảng 270 KB, dễ dùng với cả người không rành về công nghệ;
+- Hỗ trợ **3 ngôn ngữ Đông Á (CJK)**: **tiếng Trung** (giản thể 简体 & phồn thể 繁體), **tiếng Nhật** (日本語) và **tiếng Hàn** (한국어), kể cả bản scan và sách in chữ dọc;
+- **Bộ chỉ dẫn dịch học thuật tách riêng cho từng ngôn ngữ** (tự động nạp đúng 1 bộ quy tắc theo ngôn ngữ tài liệu): tiếng Trung (phiên Hán Việt, Đông y, `万`/`亿`, đơn vị truyền thống), tiếng Nhật (lọc Furigana, tên riêng Romaji, niên hiệu & năm tài khóa `年度`, `万`/`億`/`兆`, từ vay mượn Katakana), tiếng Hàn (xử lý ký tự lỗi từ HWP, tên riêng La-tinh hóa chuẩn, `만`/`억`/`조`, từ vay mượn Hangul);
+- Rất **nhỏ gọn**, chỉ khoảng 280 KB, dễ dùng với cả người không rành về công nghệ;
 - Tận dụng được **ngưỡng miễn phí cao** của Gemini, tài khoản trả phí hay miễn phí đều dùng được;
 - Bảo toàn **định dạng tốt**, bao gồm bố cục, hình ảnh & công thức toán học phức tạp;
 - Có thể **dịch liền mạch** nguyên một cuốn lên đến 500 trang(*), giữ thuật ngữ thống nhất xuyên suốt trong quá trình dịch;
@@ -59,12 +59,12 @@ Task cung cấp một máy tính ảo để người dùng có thể thực thi 
 
 Một khác biệt đáng kể nữa giữa Gemini Task và khung chat thông thường đó là khả năng hoàn thành nhiệm vụ ngay cả khi bạn tắt máy, vì nhiệm vụ được thực hiện riêng trên máy ảo của Gemini cho đến khi hoàn thành, không phụ thuộc vào việc chờ đợi câu trả lời như khung chat thông thường.
 
-Tiếp theo là các bước cần thao tác để nhập Skill cho Gemini, giúp bạn dịch các tài liệu khoa học từ tiếng Trung sang tiếng Việt dễ dàng hơn.
+Tiếp theo là các bước cần thao tác để nhập Skill cho Gemini, giúp bạn dịch các tài liệu khoa học từ tiếng Trung, tiếng Nhật hoặc tiếng Hàn sang tiếng Việt dễ dàng hơn.
 
 ## Cài đặt Skill
 
 ### Video hướng dẫn
-Video dưới đây làm mẫu với bản Anh–Việt `skill-luka-loop`; các bước cài và dùng bản tiếng Trung giống hệt, chỉ khác tên tệp. Bạn có thể xem video ngắn này hoặc đọc hướng dẫn từng bước bên dưới.
+Video dưới đây làm mẫu với bản Anh–Việt `skill-luka-loop`; các bước cài và dùng bản CJK giống hệt, chỉ khác tên tệp. Bạn có thể xem video ngắn này hoặc đọc hướng dẫn từng bước bên dưới.
 
 <p align="center">
   <a href="https://www.youtube.com/watch?v=Wzdwne1zf5I">
@@ -171,7 +171,7 @@ Nếu muốn xóa Skill, bạn vào mục `Tùy chỉnh` > `Kỹ năng` và xóa
 Phiên bản của Skill ghi trong tệp `version.txt` nằm ngay trong gói tải về; các thay đổi của từng phiên bản xem ở [CHANGELOG.md trên GitHub](https://github.com/kiencang/cjk-skill-luka-loop/blob/main/CHANGELOG.md).
 
 ## Nguồn gốc
-`cjk-skill-luka-loop` là bản tiếng Trung của [skill-luka-loop](https://github.com/kiencang/skill-luka-loop), vốn là bản chuyển sang Gemini Task của [Luka-Loop](https://github.com/kiencang/Luka-Loop); các dự án dùng chung bộ tách hình và quy trình dịch. Bộ tách hình ở đây được bổ sung để nhận chú thích hình, bảng tiếng Trung (`图1`, `表1`…) và đoạn văn tiếng Trung.
+`cjk-skill-luka-loop` là bản dịch Trung–Nhật–Hàn (CJK) của [skill-luka-loop](https://github.com/kiencang/skill-luka-loop), vốn là bản chuyển sang Gemini Task của [Luka-Loop](https://github.com/kiencang/Luka-Loop); các dự án dùng chung bộ tách hình và quy trình dịch. Bộ tách hình và bộ chia sách ở đây được bổ sung để nhận chú thích hình, bảng, mục lục và tên tệp tiếng Trung (`图1`, `表1`…), tiếng Nhật (`図1`, `第1-1-1図`, `（図1）`…) và tiếng Hàn (`<그림 1>`, `[그림 3-1]`, `<표 2-1>`…).
 
 ## Tuyên bố từ chối trách nhiệm
 Công cụ này có thể được sử dụng cho mục đích nghiên cứu và học tập cá nhân.
@@ -181,7 +181,7 @@ Công cụ này có thể được sử dụng cho mục đích nghiên cứu v�
 
 `cjk-skill-luka-loop` cũng như người phát triển nó không đưa ra bất kỳ bảo đảm rõ ràng hay ngụ ý nào, cũng như không tuyên bố rằng công cụ sẽ vận hành hoàn hảo, chính xác hoặc cập nhật. Người phát triển sẽ không chịu trách nhiệm cho bất kỳ tổn thất hay thiệt hại nào phát sinh trực tiếp hoặc gián tiếp liên quan đến hoặc phát sinh từ việc sử dụng công cụ này.
 
-Nếu bản tiếng Trung của bạn đã có bản dịch tiếng Việt, hãy luôn ưu tiên tìm mua bản dịch do con người thực hiện thay vì sử dụng bản dịch của AI.
+Nếu tài liệu gốc của bạn đã có bản dịch tiếng Việt, hãy luôn ưu tiên tìm mua bản dịch do con người thực hiện thay vì sử dụng bản dịch của AI.
 
 ---
 

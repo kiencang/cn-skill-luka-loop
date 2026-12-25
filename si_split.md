@@ -40,7 +40,7 @@ python3 -B scripts/split_pdf_book.py inspect --pdf 'input/<ten_sach>.pdf' --plan
 
 ### A2. Phân tích Mục lục & Định vị Trang thật (`resolve` — chỉ khi đi qua Tầng 1)
 
-1. Đọc `toc_pages_text[]` từ A1, trích xuất trọn vẹn danh sách mục cấu trúc (chương chính, phần đầu/cuối có trong mục lục như `附录`, `参考文献`, `索引` (hoặc `Appendix`, `References`, `Index`), và **cả tiểu mục `level: 2`** cho các chương có dấu hiệu dài trên `100` trang) vào `work/toc_chapters.json`:
+1. Đọc `toc_pages_text[]` từ A1, trích xuất trọn vẹn danh sách mục cấu trúc (chương chính, phần đầu/cuối có trong mục lục như Trung `附录`/`参考文献`/`索引`, Nhật `付録`/`参考文献`/`索引`, Hàn `부록`/`참고문헌`/`색인` hoặc `Appendix`/`References`/`Index`, và **cả tiểu mục `level: 2`** cho các chương có dấu hiệu dài trên `100` trang) vào `work/toc_chapters.json`:
 
    ```json
    {

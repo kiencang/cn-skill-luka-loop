@@ -22,7 +22,15 @@ SCRIPTS_DIR = REPO_ROOT / "scripts"
 DOCS = sorted(REPO_ROOT.glob("*.md"))
 INSTRUCTION_DOCS = [
     REPO_ROOT / n
-    for n in ("SKILL.md", "si_translation.md", "si_layout.md", "si_split.md", "si_long_doc.md")
+    for n in (
+        "SKILL.md",
+        "si_translation_zh.md",
+        "si_translation_ja.md",
+        "si_translation_ko.md",
+        "si_layout.md",
+        "si_split.md",
+        "si_long_doc.md",
+    )
 ]
 
 # A command starts at `python3 -B scripts/<name>.py` and ends at a backtick or end of line.

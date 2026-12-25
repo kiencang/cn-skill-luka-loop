@@ -1,11 +1,11 @@
 ---
 name: cjk-skill-luka-loop
-description: Quy trình dịch tệp PDF tiếng Trung (giản thể hoặc phồn thể, kể cả bản scan) sang HTML tiếng Việt giữ tối đa bố cục từng trang (tách pha dịch Markdown trung gian trước khi dựng HTML/CSS cô lập từng trang) và chia sách PDF thành từng chương. Kích hoạt khi người dùng muốn dịch PDF tiếng Trung / tiếng Hoa / 中文 sang tiếng Việt (kể cả kèm "giữ định dạng", "giữ bố cục", "giữ layout", "bảo toàn thiết kế"), hoặc khi yêu cầu "chia sách", "tách sách", "tách chương", "chia file PDF", "split book".
+description: Quy trình dịch tệp PDF tiếng Trung (giản thể hoặc phồn thể), tiếng Nhật và tiếng Hàn (CJK, kể cả bản scan) sang HTML tiếng Việt giữ tối đa bố cục từng trang (tách pha dịch Markdown trung gian trước khi dựng HTML/CSS cô lập từng trang) và chia sách PDF thành từng chương. Kích hoạt khi người dùng muốn dịch PDF tiếng Trung / tiếng Hoa / 中文, tiếng Nhật / 日本語, hoặc tiếng Hàn / 한국어 / CJK sang tiếng Việt (kể cả kèm "giữ định dạng", "giữ bố cục", "giữ layout", "bảo toàn thiết kế"), hoặc khi yêu cầu "chia sách", "tách sách", "tách chương", "chia file PDF", "split book".
 ---
 
 # cjk-skill-luka-loop
 
-Phiên bản Luka-Loop dịch **tiếng Trung (giản thể và phồn thể) → tiếng Việt** cho máy chủ Linux: dùng chung bộ tách hình (figure extractor), chia sách, Auto-QA và đóng gói HTML (mã Python của Luka-Loop đóng gói trong `scripts/`, ưu tiên **PyMuPDF** và tự chuyển sang bộ dự phòng có sẵn nếu không cài được PyMuPDF). Skill có 2 luồng độc lập; người dùng **không cần gõ hay ghi nhớ bất kỳ lệnh dòng lệnh (CLI) nào** — chỉ cần nêu yêu cầu bằng ngôn ngữ tự nhiên, agent sẽ tự chạy mọi lệnh bên dưới.
+Phiên bản Luka-Loop dịch **tiếng Trung (giản thể và phồn thể), tiếng Nhật và tiếng Hàn (CJK) → tiếng Việt** cho máy chủ Linux: dùng chung bộ tách hình (figure extractor), chia sách, Auto-QA và đóng gói HTML (mã Python của Luka-Loop đóng gói trong `scripts/`, ưu tiên **PyMuPDF** và tự chuyển sang bộ dự phòng có sẵn nếu không cài được PyMuPDF). Skill có 2 luồng độc lập; người dùng **không cần gõ hay ghi nhớ bất kỳ lệnh dòng lệnh (CLI) nào** — chỉ cần nêu yêu cầu bằng ngôn ngữ tự nhiên, agent sẽ tự chạy mọi lệnh bên dưới.
 
 - **Luồng A — Chia sách theo chương:** khi người dùng yêu cầu chia sách/tách chương, hoặc khi PDF cần dịch vượt ngưỡng `500` trang / `1.000` hình.
 - **Luồng B — Dịch giữ bố cục sang HTML:** khi người dùng yêu cầu dịch PDF sang tiếng Việt. Skill có chế độ duy nhất là giữ thiết kế từng trang và chỉ xuất HTML (không xuất PDF). Skill **không sửa chữ bên trong ảnh**: nhãn chữ trên ảnh chụp / biểu đồ phức tạp được dịch và đặt dưới hình (`<span class="fig-labels">`), ảnh gốc giữ nguyên. Nếu người dùng yêu cầu dịch luôn chữ trong ảnh, báo ngắn gọn rằng skill chưa hỗ trợ việc này rồi làm tiếp theo cách trên.
@@ -20,7 +20,7 @@ Phiên bản Luka-Loop dịch **tiếng Trung (giản thể và phồn thể) �
 
 ## Bước 0: Nạp tài nguyên, gắn `scripts/` & Kiểm tra bộ xử lý PDF (PDF engine) (một lần mỗi phiên)
 
-1. **Nạp đủ tệp `scripts/` trong 1 lượt:** Nếu `skills/user/cjk-skill-luka-loop/scripts/` chưa tồn tại hoặc chưa đủ tệp trên đĩa, gọi **`get_skill_resources`** trong **đúng 1 lượt** (turn) với **toàn bộ các tệp `scripts/...` có trong `file_names`** của skill — kèm `si_translation.md` (nếu chạy Luồng B) hoặc `si_split.md` (nếu chạy Luồng A) để tiết kiệm lượt. *(Chưa nạp `si_layout.md` ở bước này — giữ nguyên cơ chế nạp theo pha.)*
+1. **Nạp đủ tệp `scripts/` trong 1 lượt:** Nếu `skills/user/cjk-skill-luka-loop/scripts/` chưa tồn tại hoặc chưa đủ tệp trên đĩa, gọi **`get_skill_resources`** trong **đúng 1 lượt** (turn) với **toàn bộ các tệp `scripts/...` có trong `file_names`** của skill — kèm đúng **1 tệp chỉ dẫn ngôn ngữ** nếu chạy Luồng B và đã biết ngôn ngữ nguồn (`si_translation_zh.md` cho tiếng Trung, `si_translation_ja.md` cho tiếng Nhật, hoặc `si_translation_ko.md` cho tiếng Hàn; nếu chưa rõ ngôn ngữ từ tên tệp/yêu cầu thì chỉ nạp `scripts/` trước rồi chọn ở Bước 1), hoặc `si_split.md` (nếu chạy Luồng A) để tiết kiệm lượt. *(Chưa nạp `si_layout.md` ở bước này — giữ nguyên cơ chế nạp theo pha; không nạp cùng lúc nhiều tệp `si_translation_*.md`.)*
 2. **Gắn liên kết `scripts` & kiểm tra bộ xử lý PDF:** Có thể chạy gộp lệnh dưới đây cùng lệnh Bước 1 (Luồng B) hoặc A1 (Luồng A) trong cùng 1 lệnh bash để tiết kiệm thêm 1 lượt:
 
 ```bash
@@ -40,9 +40,14 @@ Chỉ chạy khi người dùng yêu cầu chia sách/tách chương, hoặc khi
 
 ## Luồng B: Dịch PDF sang HTML Giữ Bố Cục (quy trình tách pha tiết kiệm token)
 
-### Bước 1: Tách ảnh & Nạp Chỉ dẫn Chuyên Dịch (`si_translation.md`)
+### Bước 1: Tách ảnh & Nạp Chỉ dẫn Chuyên Dịch theo Ngôn ngữ (`si_translation_<lang>.md`)
 
-> **Nạp chỉ dẫn theo pha:** Ngay trong lượt Bước 1, chạy **đồng thời** lệnh tách ảnh dưới đây và **CHỈ đọc trọn 1 lần** [si_translation.md](./si_translation.md) (đọc toàn bộ trong một lần, không chia đoạn). **CHƯA đọc `si_layout.md` ở Bước 1** để tập trung tối đa cho chất lượng dịch ở Bước 2.
+> **Nạp chỉ dẫn theo pha & theo ngôn ngữ:** Ngay trong lượt Bước 1, chạy **đồng thời** lệnh tách ảnh dưới đây và **CHỈ đọc trọn 1 lần** đúng **1 tệp** khớp ngôn ngữ thân bài chính của PDF:
+> - **Tiếng Trung (giản thể / phồn thể):** [si_translation_zh.md](./si_translation_zh.md)
+> - **Tiếng Nhật:** [si_translation_ja.md](./si_translation_ja.md)
+> - **Tiếng Hàn:** [si_translation_ko.md](./si_translation_ko.md)
+>
+> *(Đọc trọn 1 lần không chia đoạn; không nạp 2 tệp còn lại. Nếu Bước 0 chưa xác định được ngôn ngữ, nhìn trang đầu hoặc `manifest.json` để xác định Trung/Nhật/Hàn rồi nạp đúng 1 tệp trên. **CHƯA đọc `si_layout.md` ở Bước 1** để tập trung tối đa cho chất lượng dịch ở Bước 2.)*
 
 ```bash
 python3 -B scripts/extract_pdf_assets.py extract --pdf '<input.pdf>' --out-dir 'work/assets'
@@ -72,12 +77,12 @@ python3 -B scripts/extract_pdf_assets.py extract --pdf '<input.pdf>' --out-dir '
    - **Sàng lọc trước khi cắt (`Triage before Crop`):** Khi gặp trang scan hoặc hình bị tách sót **hay cắt hỏng**, **KHÔNG cắt ảnh cho sơ đồ đơn giản (Nhóm A)** — giữ để dựng HTML/CSS ở Bước 3 *(chỉ `render` trang đó nếu chữ bị mờ)*. Chỉ chạy `render` + `crop` cho hình/ảnh chụp phức tạp (**Nhóm B**).
    - **Bắt buộc mở xem song song ảnh đã tách:** Khi có ảnh trong `figures[]` hoặc vừa cắt bằng `crop`, mở xem **song song trong 1 lượt** từng tệp ảnh theo đường dẫn cụ thể (`work/assets/<figures[].file>` / `work/assets/<out_name>`, không dùng ký tự đại diện `*`) để kiểm chứng chất lượng cắt, đối chiếu 1–1 với PDF gốc + `manifest.json`, và biết rõ nội dung hình để dịch chú thích/nhãn chính xác. **Ảnh Nhóm B bị cắt hỏng rõ ràng (thiếu một phần hình; mất nhãn trục (axis labels, tick labels), chú giải (legend) hay chữ trong hình; dính chữ ngoài hình như đoạn văn hoặc chú thích hình (caption)) → `render` trang đó rồi `crop` lại theo Phụ lục và dùng `out_name` mới thay ảnh cũ.**
 
-2. **Xuất bản dịch trung gian `work/translated.md` (tuân thủ [si_translation.md](./si_translation.md)):**
+2. **Xuất bản dịch trung gian `work/translated.md` (tuân thủ đúng tệp `si_translation_<lang>.md` đã nạp ở Bước 1):**
    - Chỉ viết **nội dung tiếng Việt đã dịch đầy đủ**, bọc từng trang bằng thẻ ngắn `<!-- p:1 --> ... <!-- /p:1 -->`.
    - Đánh dấu vị trí các thành phần bằng tag siêu gọn: mọi thẻ bọc nội dung đều **bắt buộc dùng cặp mở–đóng** (`[HEADER]...[/HEADER]`, `[FOOTER]...[/FOOTER]`, `[FIG: fig_pX_Y.png]...[/FIG]` kèm `[FIG-LABELS]...[/FIG-LABELS]` lồng bên trong nếu ảnh có nhãn chữ, `[DIAGRAM-A]...[/DIAGRAM-A]`, `[CALLOUT]...[/CALLOUT]`, `[FN]...[/FN]`), riêng `[TBL-IMG: fig_pX_Y.png]` và `<!-- cont -->` là thẻ đơn, cùng bảng Markdown. **KHÔNG viết mô tả CSS, màu sắc hay pixel vào `work/translated.md`** (Bước 3 nhìn thẳng PDF gốc + `box` `0..1`).
    - Áp dụng nghiêm ngặt quy tắc **dịch đầy đủ 100% nội dung** (mọi đoạn văn, phụ lục, bảng biểu và trọn vẹn `References` kèm DOI/URL — **không tóm tắt hay rút gọn `...`**), xử lý **câu vắt qua ranh giới hai trang** (thẻ `<!-- cont -->`) và **dịch súc tích cho các hộp/ô hẹp**.
    - **Độ dài tài liệu & Bảng thuật ngữ lũy tiến (`work/glossary.md`):** Nếu `<= 6 trang`, ghi trọn 1 lần vào `work/translated.md` (bỏ qua `work/glossary.md`). Nếu `> 6 trang`, chia từng lô (batch) `5–6` trang ghi nối dần vào `work/translated.md` kết hợp bảng thuật ngữ lũy tiến:
-     - *Lô 1:* Đọc lướt nội dung Lô 1 → tạo `work/glossary.md` theo đúng tiêu chí & định dạng ở Mục 3 của [si_translation.md](./si_translation.md) → bám sát bảng đó để dịch trọn Lô 1.
+     - *Lô 1:* Đọc lướt nội dung Lô 1 → tạo `work/glossary.md` theo đúng tiêu chí & định dạng ở Mục 3 của tệp `si_translation_<lang>.md` đã nạp → bám sát bảng đó để dịch trọn Lô 1.
      - *Từ Lô 2 trở đi:* Luôn **đọc lại `work/glossary.md`** → đọc lướt lô sắp dịch và **ghi nối dần** thuật ngữ cốt lõi/viết tắt mới (không sửa đè mục cũ) → bám sát bảng vừa cập nhật để dịch trọn lô (không mở ngoặc chú thích lại các mục đã đánh dấu `[đã chú thích lần đầu]`).
      - **Chạy liên tục đủ mọi lô tới hết tài liệu rồi chuyển thẳng sang Bước 3; KHÔNG dừng giữa chừng để hỏi xác nhận làm tiếp.**
 
@@ -114,7 +119,7 @@ python3 -B scripts/pack_html.py --html 'work/draft.html' --out 'artifacts/file_g
 python3 -B scripts/pack_html.py --head 'work/theme_head.html' --plan 'work/chunks/plan.json' --out 'artifacts/file_generation/ttl=63d/output/<ten_file_goc>_layout_vi.html' --clean-dir 'work'
 ```
 
-- **Đặt tên tệp đầu ra & chống ghi đè:** Mặc định **giữ nguyên tên tệp PDF gốc** (bỏ đuôi `.pdf`) kèm `_layout_vi.html`, **kể cả chữ Hán** (vd `刘柏龄脊柱病学_layout_vi.html`); không tự phiên âm, dịch hay đổi sang pinyin. Chỉ tóm gọn theo **từ khóa chính của tiêu đề** bằng ASCII không dấu khi tên gốc quá dài (> 60 ký tự) hoặc là tên tạm không rõ nghĩa (vd `scan0001.pdf`; tên tóm gọn vd `dieu_khien_du_bao_pin_lithium_ion_layout_vi.html`). Công cụ `pack_html.py` tự giữ chữ Hán, bỏ dấu tiếng Việt và ký tự lạ, cắt gọn tên tệp đầu ra (≤ 72 ký tự). Đồng thời đặt thẻ `<title>` trong `<head>` thật ngắn gọn bằng **ASCII không dấu (≤ 55 ký tự)** vì trình duyệt/Canvas dùng `<title>` làm tên tệp khi tải về; công cụ cũng tự chuyển `<title>` sang ASCII không dấu và cắt gọn đúng ranh giới từ.
+- **Đặt tên tệp đầu ra & chống ghi đè:** Mặc định **giữ nguyên tên tệp PDF gốc** (bỏ đuôi `.pdf`) kèm `_layout_vi.html`, **kể cả chữ Trung/Nhật/Hàn (Hán tự, Kana, Hangul)** (vd `刘柏龄脊柱病学_layout_vi.html`, `経済財政白書_layout_vi.html`, `변동가격제_연구_layout_vi.html`); không tự phiên âm hay dịch tên tệp. Chỉ tóm gọn theo **từ khóa chính của tiêu đề** bằng ASCII không dấu khi tên gốc quá dài (> 60 ký tự) hoặc là tên tạm không rõ nghĩa (vd `scan0001.pdf`; tên tóm gọn vd `dieu_khien_du_bao_pin_lithium_ion_layout_vi.html`). Công cụ `pack_html.py` tự giữ chữ CJK (Hán, Kana, Hangul), bỏ dấu tiếng Việt và ký tự lạ, cắt gọn tên tệp đầu ra (≤ 72 ký tự). Đồng thời đặt thẻ `<title>` trong `<head>` thật ngắn gọn bằng **ASCII không dấu (≤ 55 ký tự)** vì trình duyệt/Canvas dùng `<title>` làm tên tệp khi tải về; công cụ cũng tự chuyển `<title>` sang ASCII không dấu và cắt gọn đúng ranh giới từ.
   - **Không tự gắn tên model AI** vào tên tệp (chỉ thêm nhãn phụ nếu người dùng chỉ định rõ).
   - **Tự tăng số `_2`, `_3` khi trùng:** Nếu tệp đích đã tồn tại, công cụ tự tạo thư mục (nếu chưa có) và tự đánh số `<tên>_layout_vi_2.html`, `_3`... — **KHÔNG** chạy thêm lệnh liệt kê/kiểm tra thư mục đầu ra trước hoặc sau Bước 4.
 - **Contract `pack_html.py`:**
@@ -130,7 +135,7 @@ python3 -B scripts/pack_html.py --head 'work/theme_head.html' --plan 'work/chunk
     7. `0` thẻ trung gian còn sót: comment `<!-- p:N -->`/`<!-- /p:N -->`, `<!-- cont -->`, `<!-- LUKA-CONTINUE -->` (kể cả khi lỡ viết thành chữ `&lt;!-- ... --&gt;`) và thẻ ngoặc vuông hiện thành chữ ngoài `<pre>`/`<code>`/`<textarea>` (`[HEADER]`, `[FOOTER]`, `[FIG: ...]`, `[/FIG]`, `[FIG-LABELS]`, `[DIAGRAM-A]`, `[CALLOUT]`, `[FN]`, `[TBL-IMG: ...]` cùng thẻ đóng tương ứng). Còn sót `<!-- cont -->` nghĩa là câu vắt qua hai trang chưa được nối: nối câu theo [si_layout.md](./si_layout.md) rồi mới xóa dấu.
     8. **Chia cột:** `0` khối `.col-grid` mà không cột nào chứa hình hay bảng (`<img>`, `<svg>`, `<table>`, `<figure>`…). Lỗi liệt kê các trang `pdf-page-N`: viết lại mỗi dải chỉ có chữ ở các trang đó thành **1 khối `.multi-column-flow`** theo Mục 3.1 của [si_layout.md](./si_layout.md), không giữ chỗ ngắt cột của bản gốc.
     9. **Font & khung trang:** mỗi trang là `<section id="pdf-page-N" class="pdf-page">`; `html { font-size: 18px; }` (ngoài media query màn hình nhỏ); `body` dùng `var(--font-sans)`, cỡ chữ `1rem`; mọi `font-family` (kể cả trong `style="..."` và dạng viết tắt `font:`) phải bắt đầu bằng `'Inter'` hoặc là `var(--font-mono)`, riêng `.cjk` dùng font CJK. Lỗi nêu đúng khai báo sai: sửa theo Base CSS ở Mục 2 của [si_layout.md](./si_layout.md).
-    10. **Ngoặc chữ Hán:** `0` cặp `《》` / `「」` / `『』` bọc đoạn chữ không có chữ Hán (vd `《Anh đồng bách vấn》`). Tên sách đã dịch hoặc phiên Hán Việt viết *in nghiêng*, lời trích đã dịch dùng `“ ”`; ngoặc này chỉ giữ quanh chữ Hán nguyên văn (tài liệu tham khảo, câu trích giữ gốc). Lỗi liệt kê các trang `pdf-page-N`.
+    10. **Ngoặc CJK:** `0` cặp `《》` / `「」` / `『』` bọc đoạn chữ không có chữ Trung/Nhật/Hàn (vd `《Anh đồng bách vấn》`). Tên sách đã dịch hoặc phiên âm viết *in nghiêng*, lời trích đã dịch dùng `“ ”`; ngoặc này chỉ giữ quanh chữ CJK nguyên văn (tài liệu tham khảo, câu trích giữ gốc). Lỗi liệt kê các trang `pdf-page-N`.
     - *Phục hồi khi QA fail:* Xem dòng báo lỗi, sửa thẳng `work/draft.html` rồi chạy lại đúng lệnh Bước 4 (không chạy lại Bước 1–2). Ở chế độ subagent (`--head` + `--plan`), **không sửa `work/draft.html`** (tệp được lắp ghép lại mỗi lần chạy): sửa đúng `work/chunks/chunk_XX_sections.html` chứa trang lỗi, hoặc `work/theme_head.html` nếu lỗi nằm trong `<head>` — xem Mục 4 của [si_long_doc.md](./si_long_doc.md).
   - **Đầu ra stdout xác nhận thành công (theo thứ tự):**
     - `Assembled <K> chunks (<N> pages) -> work/draft.html` *(chỉ khi dùng `--head` + `--plan`)*
