@@ -2,6 +2,9 @@
 
 Phiên bản hiện tại của Skill ghi trong tệp [version.txt](./version.txt). Bản phát hành đầy đủ xem tại [GitHub Releases](https://github.com/kiencang/cjk-skill-luka-loop/releases).
 
+## [0.3.1] - 2026-12-26
+- Bước chuẩn bị đầu phiên không còn đoán ngôn ngữ nguồn theo tên tệp PDF: chỉ nạp trước chỉ dẫn dịch khi người dùng nêu rõ ngôn ngữ trong câu lệnh; nếu chỉ gõ `Dịch sang tiếng Việt.`, skill luôn xác định ngôn ngữ Trung / Nhật / Hàn từ nội dung 5 trang thân bài để tránh chọn nhầm khi tên tệp đặt bằng ngôn ngữ khác.
+
 ## [0.3.0] - 2026-12-26
 - **Đổi tên thành `cjk-skill-luka-loop` và mở rộng hỗ trợ đầy đủ 3 ngôn ngữ Đông Á (CJK):** ngoài **tiếng Trung** (giản thể và phồn thể), skill nay dịch chính xác tài liệu PDF **tiếng Nhật** và **tiếng Hàn** (kể cả bản scan và chữ dọc) sang HTML tiếng Việt giữ nguyên bố cục, hình ảnh, sơ đồ và công thức.
 - **Tách riêng 3 bộ chỉ dẫn dịch học thuật theo ngôn ngữ và tự động nhận diện ngôn ngữ nguồn:** chỉ cần gửi đúng câu lệnh `Dịch sang tiếng Việt.`, công cụ tự lấy mẫu 5 trang thân bài (tránh bị nhầm bởi trang bìa toàn chữ Hán) để nhận diện Trung / Nhật / Hàn và chỉ nạp đúng 1 bộ quy tắc tương ứng (với bản scan không có lớp chữ, Agent nhìn trực tiếp các trang thân bài để chọn):
