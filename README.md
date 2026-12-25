@@ -39,10 +39,24 @@ Skill cho **Gemini Task**: dịch tài liệu PDF **tiếng Trung (giản thể 
 Bấm nút sao chép ở góc mỗi khung rồi dán vào ô nhập của Gemini Task.
 
 ### Dịch giữ nguyên định dạng
+Chọn câu lệnh tương ứng với ngôn ngữ tài liệu của bạn:
+
+**Tiếng Trung:**
 ```text
-Dịch sang tiếng Việt.
+Dịch tài liệu tiếng Trung này sang tiếng Việt.
 ```
-Mặc định công cụ sẽ dịch giữ định dạng như bản gốc cho bạn.
+
+**Tiếng Nhật:**
+```text
+Dịch tài liệu tiếng Nhật này sang tiếng Việt.
+```
+
+**Tiếng Hàn:**
+```text
+Dịch tài liệu tiếng Hàn này sang tiếng Việt.
+```
+
+Mặc định công cụ sẽ dịch giữ định dạng như bản gốc. Bạn vẫn có thể chỉ gõ ngắn gọn `Dịch sang tiếng Việt.` (skill có sẵn cơ chế tự nhận diện ngôn ngữ), nhưng **nên ghi rõ ngôn ngữ nguồn** như trên để Gemini kích hoạt đúng `cjk-skill-luka-loop` (nhất là khi cài cùng bản Anh–Việt `skill-luka-loop`) và nạp đúng bộ quy tắc ngay từ đầu, đặc biệt với tài liệu scan.
 
 ### Chia sách thành các chương
 ```text
@@ -103,7 +117,7 @@ Bạn thấy thông báo: `Đã tạo kỹ năng` là OK. F5 lại trang bạn s
   <img src="images/04-01.png" alt="Dịch với Skill đã nạp">
 </p>
 
-Bây giờ bạn vào mục `Nhiệm vụ` (Task) trên Gemini tải lên một file PDF và gõ: `Dịch sang tiếng Việt.` là nó sẽ tạo trang HTML bản dịch cho bạn. HTML là định dạng web, mở được bằng bất kỳ trình duyệt nào (Chrome, Safari, Cốc Cốc, Firefox, v.v..).
+Bây giờ bạn vào mục `Nhiệm vụ` (Task) trên Gemini, tải lên một file PDF và nhập câu lệnh theo ngôn ngữ tài liệu (ví dụ: `Dịch tài liệu tiếng Nhật này sang tiếng Việt.`, hoặc ngắn gọn `Dịch sang tiếng Việt.`) là nó sẽ tạo trang HTML bản dịch cho bạn. HTML là định dạng web, mở được bằng bất kỳ trình duyệt nào (Chrome, Safari, Cốc Cốc, Firefox, v.v..).
 
 Khi xong, bạn có thể đọc bản dịch ngay trong luồng làm việc của Gemini Task, hoặc tải file `.html` về và mở bằng trình duyệt. Nếu cần bản PDF, mở file bằng Chrome hoặc Edge, nhấn Ctrl+P rồi chọn **Lưu dưới dạng PDF**: mỗi trang của bản dịch thành đúng một trang PDF, cùng kích thước như trên màn hình.
 
