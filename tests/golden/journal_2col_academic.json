@@ -3,6 +3,7 @@
     "pdf": "journal_2col_academic.pdf",
     "dpi": 180,
     "total_pages": 4,
+    "detected_language": "unknown",
     "scanned_pages": [],
     "manual_crop_pages": [],
     "figures": [
@@ -114,6 +115,7 @@
     "pdf": "journal_2col_academic.pdf",
     "dpi": 180,
     "total_pages": 4,
+    "detected_language": "unknown",
     "scanned_pages": [],
     "manual_crop_pages": [],
     "figures": [

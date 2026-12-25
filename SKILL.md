@@ -20,7 +20,7 @@ Phiên bản Luka-Loop dịch **tiếng Trung (giản thể và phồn thể), t
 
 ## Bước 0: Nạp tài nguyên, gắn `scripts/` & Kiểm tra bộ xử lý PDF (PDF engine) (một lần mỗi phiên)
 
-1. **Nạp đủ tệp `scripts/` trong 1 lượt:** Nếu `skills/user/cjk-skill-luka-loop/scripts/` chưa tồn tại hoặc chưa đủ tệp trên đĩa, gọi **`get_skill_resources`** trong **đúng 1 lượt** (turn) với **toàn bộ các tệp `scripts/...` có trong `file_names`** của skill — kèm đúng **1 tệp chỉ dẫn ngôn ngữ** nếu chạy Luồng B và đã biết ngôn ngữ nguồn (`si_translation_zh.md` cho tiếng Trung, `si_translation_ja.md` cho tiếng Nhật, hoặc `si_translation_ko.md` cho tiếng Hàn; nếu chưa rõ ngôn ngữ từ tên tệp/yêu cầu thì chỉ nạp `scripts/` trước rồi chọn ở Bước 1), hoặc `si_split.md` (nếu chạy Luồng A) để tiết kiệm lượt. *(Chưa nạp `si_layout.md` ở bước này — giữ nguyên cơ chế nạp theo pha; không nạp cùng lúc nhiều tệp `si_translation_*.md`.)*
+1. **Nạp đủ tệp `scripts/` trong 1 lượt:** Nếu `skills/user/cjk-skill-luka-loop/scripts/` chưa tồn tại hoặc chưa đủ tệp trên đĩa, gọi **`get_skill_resources`** trong **đúng 1 lượt** (turn) với **toàn bộ các tệp `scripts/...` có trong `file_names`** của skill — kèm đúng **1 tệp chỉ dẫn ngôn ngữ** nếu chạy Luồng B và đã chắc ngôn ngữ nguồn từ yêu cầu người dùng hoặc chữ Kana/Hangul trong tên tệp (`si_translation_zh.md` cho tiếng Trung, `si_translation_ja.md` cho tiếng Nhật, hoặc `si_translation_ko.md` cho tiếng Hàn; **không** đoán từ tên tệp toàn chữ Hán hay tiếng Anh — chỉ nạp `scripts/` trước rồi chọn ở Bước 1), hoặc `si_split.md` (nếu chạy Luồng A) để tiết kiệm lượt. *(Chưa nạp `si_layout.md` ở bước này — giữ nguyên cơ chế nạp theo pha; không nạp cùng lúc nhiều tệp `si_translation_*.md`.)*
 2. **Gắn liên kết `scripts` & kiểm tra bộ xử lý PDF:** Có thể chạy gộp lệnh dưới đây cùng lệnh Bước 1 (Luồng B) hoặc A1 (Luồng A) trong cùng 1 lệnh bash để tiết kiệm thêm 1 lượt:
 
 ```bash
@@ -42,12 +42,12 @@ Chỉ chạy khi người dùng yêu cầu chia sách/tách chương, hoặc khi
 
 ### Bước 1: Tách ảnh & Nạp Chỉ dẫn Chuyên Dịch theo Ngôn ngữ (`si_translation_<lang>.md`)
 
-> **Nạp chỉ dẫn theo pha & theo ngôn ngữ:** Ngay trong lượt Bước 1, chạy **đồng thời** lệnh tách ảnh dưới đây và **CHỈ đọc trọn 1 lần** đúng **1 tệp** khớp ngôn ngữ thân bài chính của PDF:
+> **Nạp chỉ dẫn theo pha & theo ngôn ngữ:** Chạy lệnh tách ảnh dưới đây (nếu Bước 0 đã biết chắc ngôn ngữ nguồn thì gọi đọc tệp dịch **đồng thời**; nếu chưa rõ thì dựa vào dòng `Detected language: zh|ja|ko` do `extract` quét mẫu 5 trang thân bài in ra — nếu báo `unknown` như PDF scan hay tài liệu pha trộn, **nhìn trực tiếp tối đa 5 trang ở thân bài**, tránh chỉ nhìn trang bìa) và **CHỈ đọc trọn 1 lần** đúng **1 tệp** khớp ngôn ngữ thân bài chính của PDF:
 > - **Tiếng Trung (giản thể / phồn thể):** [si_translation_zh.md](./si_translation_zh.md)
 > - **Tiếng Nhật:** [si_translation_ja.md](./si_translation_ja.md)
 > - **Tiếng Hàn:** [si_translation_ko.md](./si_translation_ko.md)
 >
-> *(Đọc trọn 1 lần không chia đoạn; không nạp 2 tệp còn lại. Nếu Bước 0 chưa xác định được ngôn ngữ, nhìn trang đầu hoặc `manifest.json` để xác định Trung/Nhật/Hàn rồi nạp đúng 1 tệp trên. **CHƯA đọc `si_layout.md` ở Bước 1** để tập trung tối đa cho chất lượng dịch ở Bước 2.)*
+> *(Đọc trọn 1 lần không chia đoạn; không nạp 2 tệp còn lại. **CHƯA đọc `si_layout.md` ở Bước 1** để tập trung tối đa cho chất lượng dịch ở Bước 2.)*
 
 ```bash
 python3 -B scripts/extract_pdf_assets.py extract --pdf '<input.pdf>' --out-dir 'work/assets'
@@ -56,7 +56,7 @@ python3 -B scripts/extract_pdf_assets.py extract --pdf '<input.pdf>' --out-dir '
 - **Contract `extract`:**
   - **Tham số:** `--pdf` *(bắt buộc)*, `--out-dir` *(mặc định `work/assets`)*, `--dpi <int>` *(`36–1200`, mặc định `180`; tăng `250`–`300` với ảnh/sơ đồ Nhóm B chữ nhỏ)*, `--max-meta-bytes <int>` *(mặc định `16384`)*, `--max-meta-words <int>` *(mặc định `20`; đặt `0` để in đủ)*. Lệnh luôn ghi `work/assets/manifest.json`.
   - **Giới hạn an toàn:** Tối đa `500` trang và `1.000` hình mỗi tệp PDF (giới hạn `500` trang cũng áp dụng cho `render`). Nếu công cụ báo lỗi vượt ngưỡng (`safety limit`), **dừng quy trình dịch (không gọi `render` hay tìm cách bỏ qua giới hạn)** và chuyển sang **Luồng A** để tách thành từng chương (`<= 500` trang, khuyến nghị `< 50` trang) rồi dịch từng phần.
-  - **Đầu ra `manifest.json` & stdout:** `pdf`, `dpi`, `total_pages`, `scanned_pages[]` (`1`-based), `manual_crop_pages[]` (`1`-based — trang công cụ **không tự tách hình** vì quá nặng với bộ dự phòng hoặc vượt giới hạn thời gian), và `figures[]` (`file`, `page`, `source` `"raster"|"vector"|"hybrid"`, `drawings` `int`, `placement` `"figure"|"table_cell"`, `box` `[x0, y0, x1, y1]` chuẩn hóa `0.0–1.0` **cùng hệ tọa độ với lệnh `crop`**, `width_px`, `height_px`, `caption`, `context`). Stdout luôn in `Resolved PDF -> <path>` và khối `=== MANIFEST JSON START ===` (nếu `<= --max-meta-bytes`) hoặc báo `Manifest too large for stdout` để đọc tệp theo từng đoạn.
+  - **Đầu ra `manifest.json` & stdout:** `pdf`, `dpi`, `total_pages`, `detected_language` (`"zh"|"ja"|"ko"|"unknown"`, quét mẫu 5 trang thân bài), `scanned_pages[]` (`1`-based), `manual_crop_pages[]` (`1`-based — trang công cụ **không tự tách hình** vì quá nặng với bộ dự phòng hoặc vượt giới hạn thời gian), và `figures[]` (`file`, `page`, `source` `"raster"|"vector"|"hybrid"`, `drawings` `int`, `placement` `"figure"|"table_cell"`, `box` `[x0, y0, x1, y1]` chuẩn hóa `0.0–1.0` **cùng hệ tọa độ với lệnh `crop`**, `width_px`, `height_px`, `caption`, `context`). Stdout luôn in `Resolved PDF -> <path>`, dòng `Detected language: ...` và khối `=== MANIFEST JSON START ===` (nếu `<= --max-meta-bytes`) hoặc báo `Manifest too large for stdout` để đọc tệp theo từng đoạn.
   - **Fallback PDF scan / cắt hình thủ công:** Mặc định bỏ qua; chỉ chạy theo mục **Phụ lục** khi `scanned_pages` hoặc `manual_crop_pages` khác rỗng, hoặc PDF chuẩn có ảnh/biểu đồ **phức tạp (Nhóm B)** bị tách sót **hoặc cắt hỏng rõ ràng**.
 
 > **Tài liệu dài (`> 30` trang — Điều phối Subagent):** Nếu Bước 1 báo `total_pages > 30` (tới `500` trang) và môi trường hỗ trợ subagent, nạp và **đọc trọn 1 lần** [si_long_doc.md](./si_long_doc.md) rồi điều phối subagent theo từng khúc (chunks) `<= 16` trang theo đúng quy trình trong tệp đó (không dịch/dựng trực tiếp cả tài liệu trong cùng một phiên). Nếu `total_pages <= 30` hoặc không có subagent, **không đọc `si_long_doc.md`** — đi tiếp **Bước 2 → Bước 4** bên dưới.

@@ -3,6 +3,7 @@
     "pdf": "synthetic_scanned_memo.pdf",
     "dpi": 180,
     "total_pages": 2,
+    "detected_language": "unknown",
     "scanned_pages": [
       1,
       2
@@ -14,6 +15,7 @@
     "pdf": "synthetic_scanned_memo.pdf",
     "dpi": 180,
     "total_pages": 2,
+    "detected_language": "unknown",
     "scanned_pages": [
       1,
       2

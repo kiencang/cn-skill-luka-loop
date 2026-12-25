@@ -11,6 +11,7 @@ import tempfile
 from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, wait
 from pathlib import Path
 
+from cjk_text import TRANSLATION_GUIDE_BY_LANG, detect_cjk_language
 from image_ops import (
     MAX_EXTRACTED_FIGURES,
     MAX_PDF_PAGES,
@@ -474,6 +475,7 @@ def extract_images(
     scanned_pages: list[int] = []
     manual_crop_pages: list[int] = []  # too heavy for the fallback engine, or over the per-page time budget
     manifest_items: list[dict] = []
+    detected_language = "unknown"
 
     with pymupdf.open(pdf_path) as doc:
         if doc.needs_pass:
@@ -600,7 +602,14 @@ def extract_images(
                             }
                         )
 
+        detected_language = detect_cjk_language(doc, skip_page=lambda p: bool(heavy_page_content_bytes(p)))
+
     print(f"Extracted {len(saved)} figures -> {safe_out_dir}")
+    guide = TRANSLATION_GUIDE_BY_LANG.get(detected_language)
+    if guide:
+        print(f"Detected language: {detected_language} (use {guide})")
+    else:
+        print("Detected language: unknown (inspect up to 5 body pages visually to choose si_translation_zh/ja/ko.md)")
     if scanned_pages:
         print(f"[Note] Detected {len(scanned_pages)} scanned/full-page image page(s): {scanned_pages}")
     if manual_crop_pages:
@@ -612,6 +621,7 @@ def extract_images(
             "pdf": safe_pdf_name,
             "dpi": dpi,
             "total_pages": total_pages,
+            "detected_language": detected_language,
             "scanned_pages": scanned_pages,
             "manual_crop_pages": manual_crop_pages,
             "figures": manifest_items,

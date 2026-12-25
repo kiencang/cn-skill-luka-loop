@@ -21,7 +21,12 @@ import figure_detector as fd  # noqa: E402
 import path_guards  # noqa: E402
 from book_splitter import constants as C  # noqa: E402
 from book_splitter.alignment import _token_match_score  # noqa: E402
-from cjk_text import strip_latin_diacritics  # noqa: E402
+from cjk_text import (  # noqa: E402
+    detect_cjk_language_from_text,
+    sample_body_page_indices,
+    strip_latin_diacritics,
+)
+from figure_detector.extract import extract_images  # noqa: E402
 from figure_detector.pipeline import _run_page_pipeline  # noqa: E402
 from manifest import limit_manifest_words  # noqa: E402
 
@@ -613,6 +618,105 @@ class TestJapaneseAndKoreanBookSplit(BookSplitterTestBase):
             info = bs.inspect_book(pdf, repo_root=self.root)
         self.assertEqual(info["tier"], "tier1_printed_toc")
         self.assertEqual(info["toc_pages"], [2], "List of Tables/Figures pages (p3-p6) must be excluded")
+
+
+class TestCjkLanguageDetection(BookSplitterTestBase):
+    def test_sample_body_page_indices(self) -> None:
+        self.assertEqual(sample_body_page_indices(0), [])
+        self.assertEqual(sample_body_page_indices(3), [0, 1, 2])
+        self.assertEqual(sample_body_page_indices(5), [0, 1, 2, 3, 4])
+        # >5 pages skips cover page 0 so a Kanji-only Japanese cover cannot skew detection
+        self.assertEqual(sample_body_page_indices(6), [1, 2, 3, 4, 5])
+        s30 = sample_body_page_indices(30)
+        self.assertEqual(len(s30), 5)
+        self.assertGreaterEqual(s30[0], 3)
+        self.assertLessEqual(s30[-1], 26)
+
+    def test_detect_cjk_language_from_text(self) -> None:
+        self.assertEqual(
+            detect_cjk_language_from_text("基于2015—2020年31个省份的面板数据，本研究发现数字经济发展水平与碳排放强度呈显著负相关。"),
+            "zh",
+        )
+        self.assertEqual(
+            detect_cjk_language_from_text("我が国経済においては、設備投資や個人消費が緩やかに回復している。"),
+            "ja",
+        )
+        self.assertEqual(
+            detect_cjk_language_from_text("본 연구는 공연시장의 변동가격제 도입이 관객수와 매출액에 미치는 영향을 분석하였다."),
+            "ko",
+        )
+        # Korean academic prose with frequent parenthetical Hanja still classifies as Korean
+        self.assertEqual(
+            detect_cjk_language_from_text("전(前)분기 대비 선(先)행연구 검토 결과 소(小)규모 기업의 성장률이 높았다."),
+            "ko",
+        )
+        # Pure English or too few stray CJK chars -> unknown
+        self.assertEqual(detect_cjk_language_from_text("Abstract: This paper analyzes macroeconomic policy."), "unknown")
+        self.assertEqual(detect_cjk_language_from_text("Author: 山田太郎 (University of Tokyo)"), "unknown")
+        # Genuinely bilingual JA+KO text -> unknown (let Agent inspect visually)
+        self.assertEqual(
+            detect_cjk_language_from_text("これは日本語の本文です。ここには十分なひらがなが含まれます。본 연구는 한국어 본문으로 충분한 한글을 포함합니다."),
+            "unknown",
+        )
+
+    def test_extract_images_detects_japanese_despite_kanji_only_cover(self) -> None:
+        pdf = self.root / "input" / "report_2025.pdf"
+        doc = pymupdf.open()
+        # Page 1: Kanji-only cover (looks identical to Chinese!)
+        p0 = doc.new_page(width=595, height=842)
+        p0.insert_text((120, 200), "経済財政白書 情報通信白書 線形代数", fontname="japan", fontsize=20)
+        # Pages 2-6: Japanese body pages
+        for n in range(2, 7):
+            pg = doc.new_page(width=595, height=842)
+            pg.insert_text((60, 120), f"第{n}ページ 我が国経済は緩やかな回復を続けており設備投資が増加している。", fontname="japan", fontsize=11)
+        doc.save(str(pdf))
+        doc.close()
+
+        out_dir = self.root / "work" / "assets_ja"
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            extract_images(pdf, out_dir, write_meta=True, stdout_meta=True)
+        out_txt = buf.getvalue()
+        self.assertIn("Detected language: ja (use si_translation_ja.md)", out_txt)
+        manifest = json.loads((out_dir / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["detected_language"], "ja")
+
+    def test_extract_images_detects_korean_chinese_and_scanned_unknown(self) -> None:
+        cases = [
+            ("doc_ko.pdf", "korea", "본 연구는 정부연구개발예산 현황과 산업정책의 효과를 실증적으로 분석하였다.", "ko", "si_translation_ko.md"),
+            ("doc_zh.pdf", "china-s", "基于面板数据模型，本研究系统分析了数字经济发展对区域碳排放强度的影响。", "zh", "si_translation_zh.md"),
+        ]
+        for fname, fontname, body, expected_lang, expected_guide in cases:
+            with self.subTest(expected_lang=expected_lang):
+                pdf = self.root / "input" / fname
+                doc = pymupdf.open()
+                for _ in range(3):
+                    pg = doc.new_page(width=595, height=842)
+                    pg.insert_text((60, 120), body, fontname=fontname, fontsize=11)
+                doc.save(str(pdf))
+                doc.close()
+                out_dir = self.root / "work" / f"assets_{expected_lang}"
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    extract_images(pdf, out_dir, write_meta=True, stdout_meta=True)
+                self.assertIn(f"Detected language: {expected_lang} (use {expected_guide})", buf.getvalue())
+                manifest = json.loads((out_dir / "manifest.json").read_text(encoding="utf-8"))
+                self.assertEqual(manifest["detected_language"], expected_lang)
+
+        # Scanned/blank PDF with zero text layer -> unknown
+        scan_pdf = self.root / "input" / "scan_only.pdf"
+        doc = pymupdf.open()
+        for _ in range(3):
+            doc.new_page(width=595, height=842)
+        doc.save(str(scan_pdf))
+        doc.close()
+        out_scan = self.root / "work" / "assets_scan"
+        buf_scan = io.StringIO()
+        with contextlib.redirect_stdout(buf_scan):
+            extract_images(scan_pdf, out_scan, write_meta=True, stdout_meta=True)
+        self.assertIn("Detected language: unknown", buf_scan.getvalue())
+        manifest_scan = json.loads((out_scan / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest_scan["detected_language"], "unknown")
 
 
 if __name__ == "__main__":

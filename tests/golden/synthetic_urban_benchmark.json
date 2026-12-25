@@ -3,6 +3,7 @@
     "pdf": "synthetic_urban_benchmark.pdf",
     "dpi": 180,
     "total_pages": 6,
+    "detected_language": "unknown",
     "scanned_pages": [],
     "manual_crop_pages": [],
     "figures": [
@@ -148,6 +149,7 @@
     "pdf": "synthetic_urban_benchmark.pdf",
     "dpi": 180,
     "total_pages": 6,
+    "detected_language": "unknown",
     "scanned_pages": [],
     "manual_crop_pages": [],
     "figures": [

@@ -3,6 +3,7 @@
     "pdf": "synthetic_mixed_scan_report.pdf",
     "dpi": 180,
     "total_pages": 3,
+    "detected_language": "unknown",
     "scanned_pages": [
       2
     ],
@@ -48,6 +49,7 @@
     "pdf": "synthetic_mixed_scan_report.pdf",
     "dpi": 180,
     "total_pages": 3,
+    "detected_language": "unknown",
     "scanned_pages": [
       2
     ],

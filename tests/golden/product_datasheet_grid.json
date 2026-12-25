@@ -3,6 +3,7 @@
     "pdf": "product_datasheet_grid.pdf",
     "dpi": 180,
     "total_pages": 2,
+    "detected_language": "unknown",
     "scanned_pages": [],
     "manual_crop_pages": [],
     "figures": [
@@ -63,6 +64,7 @@
     "pdf": "product_datasheet_grid.pdf",
     "dpi": 180,
     "total_pages": 2,
+    "detected_language": "unknown",
     "scanned_pages": [],
     "manual_crop_pages": [],
     "figures": [
