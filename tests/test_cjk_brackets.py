@@ -1,4 +1,4 @@
-"""Auto-QA: Chinese brackets 《》/「」/『』 left around Vietnamese text (scripts/luka/cjk_brackets.py)."""
+"""Auto-QA: CJK brackets 《》/「」/『』 left around Vietnamese text (scripts/luka/cjk_brackets.py)."""
 
 from __future__ import annotations
 
@@ -60,7 +60,7 @@ class FindUnconvertedBracketsTests(unittest.TestCase):
     def test_issue_message_lists_pages_and_samples(self) -> None:
         issues = find_cjk_bracket_issues(_doc("<p>《Hồi xuân》 và 《Hồi xuân》</p>", "<p>ổn</p>", "<p>「câu」</p>"))
         self.assertEqual(len(issues), 1)
-        self.assertIn("Found 3 Chinese bracket pair(s)", issues[0])
+        self.assertIn("Found 3 CJK bracket pair(s)", issues[0])
         self.assertIn("pdf-page-1, pdf-page-3", issues[0])
         self.assertIn("《Hồi xuân》, 「câu」", issues[0])
         self.assertIn("<em>Anh đồng bách vấn</em>", issues[0])
@@ -74,7 +74,7 @@ class AutoQaGateTests(unittest.TestCase):
             qa.run_html_qa_check(html, skip_table_wrapper_check=True)
         with self.assertRaises(ValueError) as ctx:
             qa.run_html_qa_check(html, skip_table_wrapper_check=True, check_cjk_brackets=True)
-        self.assertIn("Chinese bracket pair(s)", str(ctx.exception))
+        self.assertIn("CJK bracket pair(s)", str(ctx.exception))
 
     def test_pack_html_rejects_the_draft_and_keeps_work(self) -> None:
         style = "<style>:root{--font-sans:'Inter',sans-serif}html{font-size:18px}body{font-family:var(--font-sans)}</style>"

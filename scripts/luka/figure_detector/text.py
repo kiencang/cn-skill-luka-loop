@@ -13,6 +13,9 @@ from .model import (
     _COMMA_PROSE_AFTER_NUM_RE,
     _FIG_CAPTION_RE,
     _INLINE_REF_AFTER_NUM_RE,
+    _KO_FIG_CAPTION_RE,
+    _KO_PROSE_AFTER_NUM_RE,
+    _KO_TAB_CAPTION_RE,
     _LEAD_TRIM_RE,
     _PLURAL_CAPTION_NOUN_RE,
     _PLURAL_PROSE_AFTER_NUM_RE,
@@ -75,6 +78,12 @@ def _classify_text_block(text: str) -> str:
     zh_tab = _ZH_TAB_CAPTION_RE.match(cleaned)
     if zh_tab and not _ZH_PROSE_AFTER_NUM_RE.match(cleaned[zh_tab.end() :]):
         return "tab_caption"
+    ko_fig = _KO_FIG_CAPTION_RE.match(cleaned)
+    if ko_fig and not _KO_PROSE_AFTER_NUM_RE.match(cleaned[ko_fig.end() :]):
+        return "fig_caption"
+    ko_tab = _KO_TAB_CAPTION_RE.match(cleaned)
+    if ko_tab and not _KO_PROSE_AFTER_NUM_RE.match(cleaned[ko_tab.end() :]):
+        return "tab_caption"
     return "text"
 
 
@@ -109,7 +118,7 @@ def _split_dict_block(blk: dict, cfg: DetectorConfig = DEFAULT_CONFIG) -> list[T
         line_kind = _classify_text_block(ltxt)
         caption_split = line_kind in ("fig_caption", "tab_caption") and (
             cur_kind == "text"
-            or prev_txt.rstrip().endswith((".", "!", "?"))
+            or prev_txt.rstrip().endswith((".", "!", "?", "。", "！", "？"))
             or (lr.y0 - prev_r.y1) >= 4.0
         )
         if gap_x >= cfg.col_split_gap_x or caption_split:

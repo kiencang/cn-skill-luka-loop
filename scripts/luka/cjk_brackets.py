@@ -1,9 +1,9 @@
-"""Auto-QA: Chinese brackets left around Vietnamese text (si_translation.md, Dấu câu).
+"""Auto-QA: CJK brackets left around Vietnamese text (si_translation_*.md, Dấu câu).
 
-Chinese marks a book or journal title with `《》` and quotes with `「」` / `『』`. A Vietnamese translation sets a
-title in italics and quotes with `“ ”` / `‘ ’`, so such a bracket pair is only right where it keeps Chinese text
-verbatim (a reference kept in the original, a quoted classical sentence). A pair whose content has letters but no
-CJK character, such as `《Anh đồng bách vấn》`, is a bracket the translation forgot to convert.
+Chinese, Japanese and Korean mark titles with `《》` and quotes with `「」` / `『』`. A Vietnamese translation sets a
+title in italics and quotes with `“ ”` / `‘ ’`, so such a bracket pair is only right where it keeps CJK text
+verbatim (a reference kept in the original, a quoted sentence). A pair whose content has letters but no CJK
+character, such as `《Anh đồng bách vấn》`, is a bracket the translation forgot to convert.
 
 Only visible text counts: `<script>`, `<style>`, `<pre>`, `<code>`, `<textarea>` and comments are skipped, and the
 text of a page is read across inline tags (`《<em>…</em>》`).
@@ -68,7 +68,7 @@ def find_unconverted_cjk_brackets(html_text: str) -> list[tuple[str, str]]:
 
 
 def find_cjk_bracket_issues(html_text: str) -> list[str]:
-    """Auto-QA message for Chinese brackets left around Vietnamese text, or [] when there are none."""
+    """Auto-QA message for CJK brackets left around Vietnamese text, or [] when there are none."""
     hits = find_unconverted_cjk_brackets(html_text)
     if not hits:
         return []
@@ -77,7 +77,7 @@ def find_cjk_bracket_issues(html_text: str) -> list[str]:
     shown = ", ".join(samples[:_SAMPLE_LIMIT]) + (f" (+{len(samples) - _SAMPLE_LIMIT} more)" if len(samples) > _SAMPLE_LIMIT else "")
     where = f" on pages: {', '.join(pages)}" if pages else ""
     return [
-        f"Found {len(hits)} Chinese bracket pair(s) 《》/「」/『』 around Vietnamese text{where} "
+        f"Found {len(hits)} CJK bracket pair(s) 《》/「」/『』 around Vietnamese text{where} "
         "(set a translated book/journal title in italics, e.g. <em>Anh đồng bách vấn</em>, and a translated quote "
-        "in “ ”; keep these brackets only around Chinese text kept verbatim): " + shown
+        "in “ ”; keep these brackets only around CJK text kept verbatim): " + shown
     ]

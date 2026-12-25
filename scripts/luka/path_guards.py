@@ -10,11 +10,10 @@ import stat
 import sys
 import tempfile
 import time
-import unicodedata
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from cjk_text import HAN_CHARS
+from cjk_text import CJK_FILENAME_CHARS, strip_latin_diacritics
 
 _NON_FS_PROVIDER_RE = re.compile(r"^[A-Za-z0-9_.-]+::")
 _UNC_SCHEME_RE = re.compile(r"^(?:file://[^/]|(?:Microsoft\.PowerShell\.Core\\)?FileSystem::(?:\\\\|//)|\\\\|//)", re.IGNORECASE)
@@ -26,8 +25,8 @@ _WINDOWS_RESERVED_DEVICE_NAMES = frozenset(
 )
 _UNSAFE_OUT_FILENAME_CHARS_RE = re.compile(r'[\x00-\x1f\x7f$`|&;^%#<>"*?:]+')
 _MAX_OUTPUT_STEM_LEN = 72
-# Chinese characters (cjk_text.HAN_CHARS) stay in output filenames: there is no ASCII spelling to fall back to, and
-# dropping them would turn every Chinese-named PDF into the same bare `layout_vi.html`.
+# CJK characters (cjk_text.CJK_FILENAME_CHARS: Han, Kana, Hangul) stay in output filenames: there is no ASCII
+# spelling to fall back to, and dropping them would turn every CJK-named PDF into the same bare `layout_vi.html`.
 
 
 def _assert_no_ntfs_ads(raw_path: str, label: str) -> None:
@@ -64,12 +63,11 @@ def is_windows_reserved_name(segment: str) -> bool:
 
 
 def _transliterate_ascii_slug(text: str) -> str:
-    """Convert Unicode/Vietnamese text to a clean filename stem (ASCII plus Chinese characters) without mangling diacritics."""
+    """Convert Unicode/Vietnamese text to a clean filename stem (ASCII plus CJK characters) without mangling diacritics."""
     t = text.replace("đ", "d").replace("Đ", "D")
-    t = unicodedata.normalize("NFKD", t)
-    t = "".join(ch for ch in t if unicodedata.category(ch) != "Mn")
+    t = strip_latin_diacritics(t, compatibility=True)
     t = _UNSAFE_OUT_FILENAME_CHARS_RE.sub("_", t)
-    t = re.sub(rf"[^A-Za-z0-9._{HAN_CHARS}-]+", "_", t)
+    t = re.sub(rf"[^A-Za-z0-9._{CJK_FILENAME_CHARS}-]+", "_", t)
     t = re.sub(r"_+", "_", t)
     t = re.sub(r"-+", "-", t)
     return t.strip(" ._-")
@@ -87,7 +85,7 @@ def _truncate_word_boundary(stem: str, max_len: int) -> str:
 
 
 def sanitize_output_filename(path_obj: Path) -> tuple[Path, bool]:
-    """Sanitize the leaf filename into a friendly slug: ASCII plus Chinese characters, no mangled diacritics, word-boundary max length."""
+    """Sanitize the leaf filename into a friendly slug: ASCII plus CJK characters, no mangled diacritics, word-boundary max length."""
     orig_name = path_obj.name
     if not orig_name:
         return path_obj, False

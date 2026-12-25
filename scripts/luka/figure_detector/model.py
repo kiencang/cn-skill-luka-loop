@@ -173,20 +173,70 @@ _TAB_CAPTION_RE = re.compile(
     r"(?i:tables?\.?|tabs?\.?|bảng)"
     rf"{_CAPTION_ID_BODY}{_CAPTION_BOUNDARY}"
 )
-# Chinese captions: 图1, 圖 2-3, 图１．２, 图一, 图（二）, 附图3, 续表2. The title may follow the number with or
-# without a space, so the only boundary is "no further digit".
+def _wrap_optional_brackets(body: str) -> str:
+    """Allow an optional matching pair of CJK or ASCII brackets around a caption label."""
+    pairs = (
+        (r"<", r">"),
+        (r"\[", r"\]"),
+        (r"（", r"）"),
+        (r"\(", r"\)"),
+        (r"〈", r"〉"),
+        (r"《", r"》"),
+        (r"【", r"】"),
+        (r"［", r"］"),
+    )
+    alts = [rf"{op}\s*{body}\s*{cl}" for op, cl in pairs]
+    alts.append(body)
+    return rf"^(?:{'|'.join(alts)})"
+
+
+# Chinese & Japanese captions: 图1, 圖 2-3, 图１．２, 图一, 图（二）, 附图3, 续表2, 図1, 図-1, （図１）,
+# 第１－１－１図, 付図1-1, 図表1, 写真1. The title may follow with or without a space, so the boundary is "no further digit".
+_CJK_NUM_SEQ = r"[0-9０-９]+(?:\s*[.\-．－–—−·・][0-9０-９]+)*[a-zA-Z]?"
+_CJK_ALPHA_NUM = rf"[A-Z][.\-．－–—−]?{_CJK_NUM_SEQ}"
 _ZH_CAPTION_ID = (
-    r"\s*(?:[0-9０-９]+(?:\s*[.\-．－–—·][0-9０-９]+)*[a-zA-Z]?"
-    r"|[一二三四五六七八九十百〇]+"
-    r"|[（(]\s*(?:[0-9０-９]+|[一二三四五六七八九十]+)\s*[）)])"
+    rf"(?:\s*[\-－–—−]?\s*(?:{_CJK_NUM_SEQ}|{_CJK_ALPHA_NUM})"
+    r"|\s*[一二三四五六七八九十百〇]+"
+    r"|\s*[（(]\s*(?:[0-9０-９]+|[一二三四五六七八九十]+)\s*[）)])"
     r"(?![0-9０-９])"
 )
-_ZH_FIG_CAPTION_RE = re.compile(rf"^(?:附|续|續)?[图圖]{_ZH_CAPTION_ID}")
-_ZH_TAB_CAPTION_RE = re.compile(rf"^(?:附|续|續)?表{_ZH_CAPTION_ID}")
-# Running prose that cites a figure or table ("图1所示", "图2中可以看出", "表3表明", "图1和图2") instead of captioning it.
+_ZH_FIG_BODY = (
+    rf"(?:(?:附|付|补|補|续|續|参考)?(?:図表|[图圖図]|写真){_ZH_CAPTION_ID}"
+    rf"|(?:附|付|补|補)?第\s*(?:{_CJK_NUM_SEQ}|[一二三四五六七八九十百〇]+)\s*(?:図表|図|写真)"
+    r"(?:\s*[（(]\s*[0-9０-９a-zA-Z]+\s*[）)])?)"
+)
+_ZH_TAB_BODY = (
+    rf"(?:(?:附|付|补|補|续|續|参考)?表{_ZH_CAPTION_ID}"
+    rf"|(?:附|付|补|補)?第\s*(?:{_CJK_NUM_SEQ}|[一二三四五六七八九十百〇]+)\s*表"
+    r"(?:\s*[（(]\s*[0-9０-９a-zA-Z]+\s*[）)])?)"
+)
+_ZH_FIG_CAPTION_RE = re.compile(_wrap_optional_brackets(_ZH_FIG_BODY))
+_ZH_TAB_CAPTION_RE = re.compile(_wrap_optional_brackets(_ZH_TAB_BODY))
+# Running prose citing a figure or table in Chinese ("图1所示", "图2中可以看出", "表3表明", "图1和图2")
+# or Japanese ("図1は、…", "表1の推計結果", "図3によると", "図10のように", "図5同様に").
 _ZH_PROSE_AFTER_NUM_RE = re.compile(
     r"^(?:\s*(?:所示|显示|顯示|表明|说明|說明|可见|可見|可以看出|给出|給出|列出|展示|反映|描述|对比|對比|比较|比較)"
-    r"|(?:中|为|為|是|和|与|與|及|或|的|、|，|,|。|；))"
+    r"|(?:中|为|為|是|和|与|與|及|或|的|、|，|,|。|；)"
+    r"|(?:は|が|を|に|の|で|と|も|へ|から|より|まで)"
+    r"|\s*(?:は[、，,\s]|では|には|とは|への|での|との|において|における|によると|によれば"
+    r"|に対して|について|に関して|のように|の様に|と同様に|同様に|に示す|を示す|に示|を示"
+    r"|参照|を見|の通り|のとおり|および|及び|と図|と表))"
+)
+# Korean captions: 그림 1, <그림 1>, [그림 3-1], 표 1, <표 2-1>, 도표 1, 사진 1, 부도/부표.
+_KO_CAPTION_ID = (
+    rf"\s*[\-－–—−]?\s*(?:{_CJK_NUM_SEQ}|{_CJK_ALPHA_NUM}"
+    r"|[Ⅰ-Ⅹ]+(?![A-Za-z0-9０-９])"
+    r"|(?:I{1,3}|IV|VI{0,3}|IX|X)(?![A-Za-z0-9０-９]))"
+    r"(?![0-9０-９])"
+)
+_KO_FIG_CAPTION_RE = re.compile(_wrap_optional_brackets(rf"(?:그림|도표|사진|부도){_KO_CAPTION_ID}"))
+_KO_TAB_CAPTION_RE = re.compile(_wrap_optional_brackets(rf"(?:표|부표){_KO_CAPTION_ID}"))
+# Korean postpositional particles (조사) attach directly with no space; after whitespace only multi-char
+# prose-reference cues disqualify a caption so titles starting with 가/의/이/로 (e.g. "<표 3-1> 가격제도") pass.
+_KO_PROSE_AFTER_NUM_RE = re.compile(
+    r"^(?:(?:은|는|이|가|을|를|의|에|에서|으로|로|과|와|도|만|부터|까지|처럼|보다|이나|나|이며|며|이고|고|인지|은지|는지)"
+    r"|[,，。]\s*$|[,，]\s+\S"
+    r"|\s+(?:및|참조(?:\s|$|\.)|과\s*같|와\s*같|을\s*보|를\s*보|에서\s*볼|에\s*나타|에\s*따르면|에\s*제시))"
 )
 _PROSE_AFTER_NUM_RE = re.compile(
     r"^\s+(?:shows|illustrates|presents|depicts|demonstrates|summarizes|compares|contrasts|displays|"

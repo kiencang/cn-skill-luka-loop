@@ -12,10 +12,10 @@ import os
 import re
 from pathlib import Path
 
-from cjk_text import CJK_CHARS_PER_WORD, HAN_CHARS, HAN_RX
+from cjk_text import CJK_CHARS_PER_WORD, HAN_KANA_CHARS, HAN_KANA_RX
 
-_CJK_CHAR_RX = HAN_RX
-_MANIFEST_TOKEN_RX = re.compile(f"[{HAN_CHARS}]|[^\\s{HAN_CHARS}]+")
+_SPACELESS_CJK_RX = HAN_KANA_RX
+_MANIFEST_TOKEN_RX = re.compile(f"[{HAN_KANA_CHARS}]|[^\\s{HAN_KANA_CHARS}]+")
 _MANIFEST_MARKER_RX = re.compile(r"===\s*MANIFEST\s+JSON\s+(?:START|END)\s*===", re.IGNORECASE)
 
 
@@ -33,16 +33,16 @@ def limit_manifest_words(text: str | None, max_words: int = 20) -> str:
     if not normalized or max_words <= 0:
         return normalized
     words = normalized.split()
-    if not _CJK_CHAR_RX.search(normalized):
+    if not _SPACELESS_CJK_RX.search(normalized):
         if len(words) <= max_words:
             return " ".join(words)
         return " ".join(words[:max_words]) + "..."
-    # Chinese has no spaces between words: count each Chinese character as 1 / CJK_CHARS_PER_WORD of a word
-    # (cjk_text.py), so a caption is cut after about `1.7 * max_words` characters instead of never.
+    # Chinese and Japanese have no spaces between words: count each Han/Kana character as 1 / CJK_CHARS_PER_WORD
+    # of a word (cjk_text.py), while whitespace-separated tokens (Latin, digits, Korean) cost 1 full word.
     joined = " ".join(words)
-    budget = max_words * CJK_CHARS_PER_WORD  # in Chinese characters: a word costs CJK_CHARS_PER_WORD of them
+    budget = max_words * CJK_CHARS_PER_WORD
     for tok in _MANIFEST_TOKEN_RX.finditer(joined):
-        budget -= 1.0 if _CJK_CHAR_RX.match(tok.group(0)) else CJK_CHARS_PER_WORD
+        budget -= 1.0 if _SPACELESS_CJK_RX.match(tok.group(0)) else CJK_CHARS_PER_WORD
         if budget < 0:
             return joined[: tok.start()].rstrip() + "..."
     return joined
