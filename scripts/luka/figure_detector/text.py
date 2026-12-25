@@ -73,7 +73,10 @@ def _classify_text_block(text: str) -> str:
     if tab_m and not _is_prose_after_label(cleaned, tab_m.end()):
         return "tab_caption"
     zh_fig = _ZH_FIG_CAPTION_RE.match(cleaned)
-    if zh_fig and not _ZH_PROSE_AFTER_NUM_RE.match(cleaned[zh_fig.end() :]):
+    if zh_fig and (
+        zh_fig.group(0).endswith((":", "："))
+        or not _ZH_PROSE_AFTER_NUM_RE.match(cleaned[zh_fig.end() :])
+    ):
         return "fig_caption"
     zh_tab = _ZH_TAB_CAPTION_RE.match(cleaned)
     if zh_tab and not _ZH_PROSE_AFTER_NUM_RE.match(cleaned[zh_tab.end() :]):

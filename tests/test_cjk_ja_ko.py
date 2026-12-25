@@ -38,10 +38,18 @@ class TestJapaneseAndKoreanCaptions(unittest.TestCase):
             "第2-1-3図(1) 賃金上昇率の内訳": "fig_caption",
             "付図1-1 労働参加率の推移": "fig_caption",
             "図表1 景気動向指数": "fig_caption",
+            "図表Ⅰ-1-2-9 AI関連市場規模の推移": "fig_caption",
+            "図表Ⅱ-2-1-3 通信トラヒックの動向": "fig_caption",
+            "図I-1 システム構成": "fig_caption",
             "写真1 供試体の外観": "fig_caption",
+            "写真：スーパーコンピュータ「富岳」": "fig_caption",
+            "写真：中央が、長野克己ものづくりマイスター": "fig_caption",
+            "写真：ものづくり現場の様子": "fig_caption",
+            "参考写真：実験装置の外観": "fig_caption",
             "図1 はりの曲げ応力分布": "fig_caption",
             "図1 より高い精度のモデル": "fig_caption",
             "表1 気象観測地点ごとの観測期間": "tab_caption",
+            "表Ⅱ-1 主要指標一覧": "tab_caption",
             "表-1 分析データの概要": "tab_caption",
             "（表１）記述統計量": "tab_caption",
             "第1-2表 業種別の生産性比較": "tab_caption",
@@ -63,6 +71,9 @@ class TestJapaneseAndKoreanCaptions(unittest.TestCase):
             "図5 の様に格納データを符号化する。",
             "図1c は，スキップ接続を行わないモジュールを示している。",
             "第２－１－２図は、横軸に５年前の人手不足割合をとっている。",
+            "図表Ⅰ-1-2-9は、市場規模の推移を示している。",
+            "表Intro 解説",
+            "写真：",
             "（図１）。",
             "（図１）を参照されたい。",
             "図る。",
@@ -79,6 +90,9 @@ class TestJapaneseAndKoreanCaptions(unittest.TestCase):
             "그림 1 연구 모형 개요": "fig_caption",
             "<그림 1> 의료정보 공유 블록체인 네트워크 구조": "fig_caption",
             "[그림 3-1] 공연수요의 가격탄력성": "fig_caption",
+            "[그림 I - 1] 총인구 및 성비 추이": "fig_caption",
+            "[그림 Ⅲ - 8] 연령별 고용률 변화": "fig_caption",
+            "그림 ⅷ - 5 지역별 격차": "fig_caption",
             "〈그림 2〉 시스템 구성도": "fig_caption",
             "도표 1 연도별 성장 추이": "fig_caption",
             "사진 1 실험 장치 전경": "fig_caption",
@@ -86,6 +100,10 @@ class TestJapaneseAndKoreanCaptions(unittest.TestCase):
             "표 1. 기초통계량": "tab_caption",
             "표 1: 변수 정의": "tab_caption",
             "<표 2-1> 2022년 하반기~2024년 상반기 평균 티켓가격": "tab_caption",
+            "<표 II - 1> 일반가구의 평균 가구원 수": "tab_caption",
+            "표 ⅰ - 1 인구감소지역 현황": "tab_caption",
+            "표 VIII - 9 국민 평균 통근시간": "tab_caption",
+            "표 XII - 1 연도별 10대 수출상품": "tab_caption",
             "<표 3-1> 가격제도 정의 및 특징": "tab_caption",
             "<표 3> 가설 3 검정을 위한 모형": "tab_caption",
             "[표 1] 표본 구성": "tab_caption",
@@ -98,6 +116,9 @@ class TestJapaneseAndKoreanCaptions(unittest.TestCase):
     def test_korean_prose_citing_figure_or_table_is_not_a_caption(self) -> None:
         samples = (
             "[그림 3-4]는 각각 관객수 영향과 매출액 영향을 제시한 결과임",
+            "[그림 I - 1]은 총인구 추이를 보여준다.",
+            "<표 II - 1>에서 확인되는 바와 같이",
+            "표Intro 설명",
             "<표 3>은 비트코인 일별 수익률과 변수 간 상관분석 결과이다.",
             "<표 4>는 이상의 변수들을 바탕으로 한 회귀분석 결과를 나타낸다.",
             "<표 8>과 같다. 행사가격이 조정된 경우 평균 수익률은 높다.",
@@ -232,11 +253,52 @@ class TestCjkFilenamesSlugsAndManifest(unittest.TestCase):
 
 class TestJapaneseAndKoreanBookVocabulary(unittest.TestCase):
     def test_toc_and_non_toc_lists(self) -> None:
-        for text in ("目 次", "もくじ", "목차", "목 차", "총목차", "차례"):
+        for text in ("目 次", "本編目次", "もくじ", "목차", "목 차", "총목차", "차례"):
             self.assertTrue(C._TOC_HEADING_RE.search(text), text)
-        for text in ("図目次", "表目次", "図表目次", "표 목차", "그림 목차", "도표 차례"):
+        for text in (
+            "図目次",
+            "表目次",
+            "図表目次",
+            "図表索引",
+            "表索引",
+            "표 목차",
+            "표 목 차",
+            "그림 목차",
+            "그 림 목 차",
+            "도 표 목 차",
+            "도표 차례",
+        ):
             self.assertTrue(C._NON_TOC_LIST_RE.search(text), text)
             self.assertFalse(C._TOC_HEADING_RE.search(text) and not C._NON_TOC_LIST_RE.search(text), text)
+
+        ja_line = "第1節　AI進展の経緯と生成AIのインパクト・・・・・・・35"
+        self.assertTrue(C._TOC_DOTTED_RE.search(ja_line))
+        self.assertTrue(C._LONG_DOT_LEADER_RE.search(ja_line))
+        m_ja = C._TOC_LINE_TRAILING_PAGE_RE.match(ja_line)
+        self.assertIsNotNone(m_ja)
+        self.assertEqual(m_ja.group("page"), "35")
+
+        for row in (
+            "<표 1-1> 정부의 연구개발 개입 논거 2",
+            "[그림 6-1] 전력산업기반기금 운용규모 135",
+            "표 I - 1 총인구, 성비 및 외국인 인구 34",
+            "표 VIII -10 주요 열악 통근 통행권 160",
+            "그림 ⅷ - 5 지역별 격차 210",
+            "図表Ⅰ-1-2-9 AI関連市場規模 45",
+            "第1-1-1図 実質GDPの推移 12",
+            "Figure 2.1 Overview of Pipeline 18",
+            "Table A-3 Summary Statistics 95",
+        ):
+            self.assertTrue(C._LIST_OF_FIG_TAB_ROW_RE.match(row), row)
+        for row in (
+            "Ⅰ. 정부연구개발예산의 개요 1",
+            "제1장 서론 및 연구 배경 1",
+            "第1節 AI進展の経緯 35",
+            "표지 및 일러두기 2",
+            "Table of Contents 3",
+            "Figures and Tables 7",
+        ):
+            self.assertFalse(C._LIST_OF_FIG_TAB_ROW_RE.match(row), row)
 
     def test_chapters_front_and_back_matter(self) -> None:
         for text in ("第1章 はじめに", "第1回 概要", "付録A データ", "제1장 서론", "제2부 분석", "부록 1 통계"):
@@ -244,12 +306,38 @@ class TestJapaneseAndKoreanBookVocabulary(unittest.TestCase):
         for text in ("제1절 개요", "第1節 概要"):
             self.assertFalse(C._CHAPTER_HEADING_RE.match(text), text)
 
-        for text in ("はじめに", "まえがき", "もくじ", "서 문", "머리말", "요약", "〈요약〉", "프롤로그", "목차"):
+        for text in (
+            "はじめに",
+            "まえがき",
+            "もくじ",
+            "서 문",
+            "머리말",
+            "요약",
+            "〈요약〉",
+            "국문요약 (Full Version)",
+            "영문요약 (Executive Summary)",
+            "그 림 목 차",
+            "프롤로그",
+            "목차",
+        ):
             self.assertTrue(C._FRONT_MATTER_RE.match(text), text)
         for text in ("표지 유전자 분석", "사사로운 기록", "요약 통계량 분석"):
             self.assertFalse(C._FRONT_MATTER_RE.match(text), text)
 
-        for text in ("付録A データ", "おわりに", "あとがき", "参考文献", "索引", "부록 1", "참고문헌", "색인", "찾아보기", "맺음말"):
+        for text in (
+            "付録A データ",
+            "図表索引",
+            "表索引",
+            "おわりに",
+            "あとがき",
+            "参考文献",
+            "索引",
+            "부록 1",
+            "참고문헌",
+            "색인",
+            "찾아보기",
+            "맺음말",
+        ):
             self.assertTrue(C._BACK_MATTER_RE.match(text), text)
 
         for text, num in (("12 ページ", "12"), ("15쪽", "15"), ("8 페이지", "8")):
@@ -414,6 +502,117 @@ class TestJapaneseAndKoreanBookSplit(BookSplitterTestBase):
         self.assertEqual(plan[0]["role"], "front_matter")
         self.assertEqual(plan[-1]["role"], "back_matter")
         self.assertIn("제1장_서론", plan[1]["name"])
+
+    def test_japanese_katakana_dot_leader_two_col_toc(self) -> None:
+        pdf = self.root / "input" / "情報通信白書_目次.pdf"
+        doc = pymupdf.open()
+        p1 = doc.new_page(width=595, height=842)
+        p1.insert_text((60, 120), "はじめに", fontname="japan", fontsize=20)
+        p1.insert_text((60, 170), "本書は情報通信の動向をまとめた白書である。", fontname="japan", fontsize=11)
+
+        toc = doc.new_page(width=595, height=842)
+        toc.insert_text((60, 72), "本編目次", fontname="japan", fontsize=24)
+        left_items = [
+            "第1章 AI進展の経緯・・・・・・・1",
+            "第1節 生成AIの概要・・・・・・・2",
+            "第2節 社会基盤化・・・・・・・・4",
+            "第2章 デジタル政策・・・・・・・6",
+            "第1節 経済成長・・・・・・・・・・7",
+        ]
+        right_items = [
+            "第3章 国際連携・・・・・・・・・10",
+            "第1節 G7とOECD・・・・・・・・11",
+            "第2節 郵政行政・・・・・・・・・13",
+            "付録 統計データ・・・・・・・・・15",
+            "図表索引・・・・・・・・・・・・17",
+        ]
+        for idx, txt in enumerate(left_items):
+            toc.insert_text((45, 160 + idx * 24), txt, fontname="japan", fontsize=9.5)
+        for idx, txt in enumerate(right_items):
+            toc.insert_text((320, 160 + idx * 24), txt, fontname="japan", fontsize=9.5)
+
+        for n in range(1, 19):
+            pg = doc.new_page(width=595, height=842)
+            pg.insert_text((60, 100), f"本文ページ {n} 情報通信分野の最新動向と課題について概観する。", fontname="japan", fontsize=11)
+            pg.insert_text((280, 810), str(n), fontname="helv", fontsize=9)
+        doc.save(str(pdf))
+        doc.close()
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            info = bs.inspect_book(pdf, repo_root=self.root)
+        self.assertEqual(info["tier"], "tier1_printed_toc")
+        self.assertEqual(info["toc_pages"], [2])
+        toc_txt = info["toc_pages_text"][0]["text"]
+        self.assertIn("本編目次", toc_txt)
+        self.assertIn("第3章 国際連携", toc_txt)
+        self.assertNotIn("・・・・・・・", toc_txt)
+
+    def test_korean_list_of_tables_and_figures_with_running_toc_header_rejected(self) -> None:
+        pdf = self.root / "input" / "kistep_kostat_toc_guard.pdf"
+        doc = pymupdf.open()
+        # p1: cover/preface
+        p1 = doc.new_page(width=595, height=842)
+        p1.insert_text((60, 120), "발 간 사", fontname="korea", fontsize=20)
+        p1.insert_text((60, 170), "본 보고서는 정부연구개발예산 현황을 종합적으로 분석한다.", fontname="korea", fontsize=11)
+
+        # p2: real chapter TOC
+        p2 = doc.new_page(width=595, height=842)
+        p2.insert_text((60, 74), "목 차", fontname="korea", fontsize=9)
+        p2.insert_text((240, 130), "목 차", fontname="korea", fontsize=20)
+        for idx, (title, pg_no) in enumerate(
+            [
+                ("Ⅰ. 정부연구개발예산의 개요", 1),
+                ("제1절 개념 정의", 1),
+                ("Ⅱ. 부처별 예산 현황", 5),
+                ("Ⅲ. 회계별 예산 현황", 9),
+                ("Ⅳ. 기금별 예산 현황", 13),
+            ]
+        ):
+            p2.insert_text((60, 200 + idx * 26), f"{title}············", fontname="korea", fontsize=11)
+            p2.insert_text((520, 200 + idx * 26), str(pg_no), fontname="helv", fontsize=11)
+
+        # p3: List of Tables WITH running header "목 차" at top
+        p3 = doc.new_page(width=595, height=842)
+        p3.insert_text((60, 74), "목 차", fontname="korea", fontsize=9)
+        p3.insert_text((230, 130), "표 목 차", fontname="korea", fontsize=20)
+        for k in range(1, 7):
+            p3.insert_text((60, 200 + k * 24), f"<표 1-{k}> 예산 항목 현황············", fontname="korea", fontsize=10)
+            p3.insert_text((520, 200 + k * 24), str(k * 2), fontname="helv", fontsize=10)
+
+        # p4: Continuation of List of Tables WITH running header "Contents" (KOSTAT pattern)
+        p4 = doc.new_page(width=595, height=842)
+        p4.insert_text((500, 52), "Contents", fontname="helv", fontsize=13)
+        for k, rom in enumerate(("I", "II", "III", "VIII", "XII"), start=1):
+            p4.insert_text((60, 150 + k * 24), f"표 {rom} - {k} 연도별 주요 지표", fontname="korea", fontsize=9.5)
+            p4.insert_text((520, 150 + k * 24), str(k * 3), fontname="helv", fontsize=9.5)
+
+        # p5: Spaced "그 림 목 차" WITH running header "목 차"
+        p5 = doc.new_page(width=595, height=842)
+        p5.insert_text((60, 74), "목 차", fontname="korea", fontsize=9)
+        p5.insert_text((220, 130), "그 림 목 차", fontname="korea", fontsize=20)
+        for k in range(1, 7):
+            p5.insert_text((60, 200 + k * 24), f"[그림 1-{k}] 재원구조 추이············", fontname="korea", fontsize=10)
+            p5.insert_text((520, 200 + k * 24), str(k * 2 + 1), fontname="helv", fontsize=10)
+
+        # p6: Short continuation of List of Figures (5 rows + running header "목 차")
+        p6 = doc.new_page(width=595, height=842)
+        p6.insert_text((60, 74), "목 차", fontname="korea", fontsize=9)
+        for k in range(1, 6):
+            p6.insert_text((60, 150 + k * 24), f"[그림 6-{k}] 기금별 운용규모 추이············", fontname="korea", fontsize=10)
+            p6.insert_text((520, 150 + k * 24), str(10 + k), fontname="helv", fontsize=10)
+
+        for n in range(1, 17):
+            pg = doc.new_page(width=595, height=842)
+            pg.insert_text((60, 110), f"본문 {n}쪽 정부연구개발예산 현황분석 내용이다.", fontname="korea", fontsize=11)
+            pg.insert_text((275, 810), str(n), fontname="helv", fontsize=9)
+
+        doc.save(str(pdf))
+        doc.close()
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            info = bs.inspect_book(pdf, repo_root=self.root)
+        self.assertEqual(info["tier"], "tier1_printed_toc")
+        self.assertEqual(info["toc_pages"], [2], "List of Tables/Figures pages (p3-p6) must be excluded")
 
 
 if __name__ == "__main__":

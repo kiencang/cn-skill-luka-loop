@@ -191,17 +191,23 @@ def _wrap_optional_brackets(body: str) -> str:
 
 
 # Chinese & Japanese captions: 图1, 圖 2-3, 图１．２, 图一, 图（二）, 附图3, 续表2, 図1, 図-1, （図１）,
-# 第１－１－１図, 付図1-1, 図表1, 写真1. The title may follow with or without a space, so the boundary is "no further digit".
+# 第１－１－１図, 付図1-1, 図表1, 図表Ⅰ-1-2-9, 写真1, 写真：…. The title may follow with or without a space,
+# so the boundary is "no further digit".
 _CJK_NUM_SEQ = r"[0-9０-９]+(?:\s*[.\-．－–—−·・][0-9０-９]+)*[a-zA-Z]?"
 _CJK_ALPHA_NUM = rf"[A-Z][.\-．－–—−]?{_CJK_NUM_SEQ}"
+_CJK_ROMAN_NUM = (
+    r"(?:[Ⅰ-Ⅻⅰ-ⅻ]+|(?:X?I{1,3}|X?IV|X?VI{0,3}|IX|X)(?![A-Za-z]))"
+    rf"(?:\s*[.\-．－–—−·・]\s*{_CJK_NUM_SEQ})?"
+)
 _ZH_CAPTION_ID = (
-    rf"(?:\s*[\-－–—−]?\s*(?:{_CJK_NUM_SEQ}|{_CJK_ALPHA_NUM})"
+    rf"(?:\s*[\-－–—−]?\s*(?:{_CJK_NUM_SEQ}|{_CJK_ALPHA_NUM}|{_CJK_ROMAN_NUM})"
     r"|\s*[一二三四五六七八九十百〇]+"
     r"|\s*[（(]\s*(?:[0-9０-９]+|[一二三四五六七八九十]+)\s*[）)])"
     r"(?![0-9０-９])"
 )
 _ZH_FIG_BODY = (
     rf"(?:(?:附|付|补|補|续|續|参考)?(?:図表|[图圖図]|写真){_ZH_CAPTION_ID}"
+    r"|(?:参考)?写真\s*[:：](?=\s*\S)"
     rf"|(?:附|付|补|補)?第\s*(?:{_CJK_NUM_SEQ}|[一二三四五六七八九十百〇]+)\s*(?:図表|図|写真)"
     r"(?:\s*[（(]\s*[0-9０-９a-zA-Z]+\s*[）)])?)"
 )
@@ -222,11 +228,9 @@ _ZH_PROSE_AFTER_NUM_RE = re.compile(
     r"|に対して|について|に関して|のように|の様に|と同様に|同様に|に示す|を示す|に示|を示"
     r"|参照|を見|の通り|のとおり|および|及び|と図|と表))"
 )
-# Korean captions: 그림 1, <그림 1>, [그림 3-1], 표 1, <표 2-1>, 도표 1, 사진 1, 부도/부표.
+# Korean captions: 그림 1, <그림 1>, [그림 3-1], [그림 I - 1], 표 1, <표 2-1>, <표 II - 1>, 표 ⅰ - 1, 도표 1, 사진 1, 부도/부표.
 _KO_CAPTION_ID = (
-    rf"\s*[\-－–—−]?\s*(?:{_CJK_NUM_SEQ}|{_CJK_ALPHA_NUM}"
-    r"|[Ⅰ-Ⅹ]+(?![A-Za-z0-9０-９])"
-    r"|(?:I{1,3}|IV|VI{0,3}|IX|X)(?![A-Za-z0-9０-９]))"
+    rf"\s*[\-－–—−]?\s*(?:{_CJK_NUM_SEQ}|{_CJK_ALPHA_NUM}|{_CJK_ROMAN_NUM})"
     r"(?![0-9０-９])"
 )
 _KO_FIG_CAPTION_RE = re.compile(_wrap_optional_brackets(rf"(?:그림|도표|사진|부도){_KO_CAPTION_ID}"))

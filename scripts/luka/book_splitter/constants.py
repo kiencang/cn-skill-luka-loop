@@ -18,7 +18,7 @@ _KO_NUM = r"(?:[0-9０-９]+|[Ⅰ-Ⅹ]+|(?:I{1,3}|IV|VI{0,3}|IX|X)(?=\s*[장부�
 _ZH_CHAPTER = rf"(?:第\s*{_ZH_NUM}\s*(?:章|篇|编|編|部分|部|卷|讲|講|课|課|单元|單元|回)|제\s*{_KO_NUM}\s*(?:장|부|편|권|과))"
 _ZH_PART = rf"(?:第\s*{_ZH_NUM}\s*(?:篇|编|編|部分|部|卷)|제\s*{_KO_NUM}\s*(?:부|편|권))"
 _ZH_APPENDIX = r"(?:附\s*[录錄]|付\s*録|부\s*록|별\s*첨)"
-_ZH_TOC = r"(?:(?:[总總]\s*)?目\s*[录錄次]|も\s*く\s*じ|(?:총\s*)?목\s*차|차\s*례)"
+_ZH_TOC = r"(?:(?:(?:[总總]|本\s*編)\s*)?目\s*[录錄次]|も\s*く\s*じ|(?:총\s*)?목\s*차|차\s*례)"
 _ZH_PREFACE = (
     r"(?:(?:《[^》]{1,40}》\s*)?(?:[总總]\s*|自\s*|代\s*|再版\s*|丛书\s*|叢書\s*|译者\s*|譯者\s*)?"
     r"(?:前\s*言|序\s*言|序\s*文|序(?=\s*[一二三四五六七八九十0-9]?\s*$))"
@@ -30,7 +30,7 @@ _ZH_REFERENCES = (
     r"|참\s*고\s*문\s*헌|인\s*용\s*문\s*헌)"
 )
 _ZH_BACK = (
-    rf"{_ZH_APPENDIX}|{_ZH_REFERENCES}\s*$|索\s*引|[后後]\s*[记記]|致\s*[谢謝]|[谢謝]\s*[辞辭]|鸣\s*谢|鳴\s*謝|"
+    rf"{_ZH_APPENDIX}|{_ZH_REFERENCES}\s*$|索\s*引|(?:[图圖図]\s*(?:表\s*)?|表\s*)索\s*引|[后後]\s*[记記]|致\s*[谢謝]|[谢謝]\s*[辞辭]|鸣\s*谢|鳴\s*謝|"
     r"术语表|術語表|名词解释|名詞解釋|名词索引|名詞索引|附\s*[表图圖]\s*$|作者简介|作者簡介|"
     r"(?:おわりに|あとがき|謝\s*辞|用\s*語\s*(?:集|解説)|補\s*遺|찾\s*아\s*보\s*기|용\s*어\s*(?:집|해설|정리)|"
     r"맺\s*음\s*말|에\s*필\s*로\s*그|감사의\s*글|저자\s*소개)(?=$|[\s:：(\[（\-–—])|"
@@ -96,9 +96,24 @@ _NON_TOC_LIST_RE = re.compile(
     r"examples|algorithms|(?:code\s+)?listings|changes)|"
     r"errata|change\s+log|revision\s+history|document\s+history|record\s+of\s+changes|summary\s+of\s+changes|"
     r"danh\s+mục\s+(?:hình|bảng|từ\s+viết\s+tắt))(?:\b|$)|"
-    r"^\s*+(?:[图圖図表]\s*(?:[表]\s*)?|插\s*[图圖]\s*|附\s*[图圖表]\s*|付\s*[図表]\s*|写\s*真\s*|[图圖図]\s*[表]\s*)目\s*[录錄次]|"
-    r"^\s*+(?:그림|표|도표|사진)\s*(?:목\s*차|차\s*례)|"
+    r"^\s*+(?:(?:[图圖図表]\s*(?:表\s*)?|插\s*[图圖]\s*|附\s*[图圖表]\s*|付\s*[図表]\s*|写\s*真\s*)目\s*[录錄次]"
+    r"|(?:[图圖図]\s*(?:表\s*)?|表\s*)索\s*引)|"
+    r"^\s*+(?:그\s*림|표|도\s*표|사\s*진)\s*(?:목\s*차|차\s*례)|"
     r"^\s*+(?:figures|tables|boxes|illustrations|maps|charts|graphs|diagrams|plates)\s*$",
+    re.IGNORECASE,
+)
+_FIG_TAB_ROW_ID_PAT = (
+    r"(?:[0-9０-９]|[A-Z][.\-．－–—−]?[0-9０-９]|[Ⅰ-Ⅻⅰ-ⅻ]"
+    r"|(?:X?I{1,3}|X?IV|X?VI{0,3}|IX|X)(?![A-Za-z]))"
+)
+# Matches rows in a List of Figures / List of Tables (including continuation pages with no heading).
+_LIST_OF_FIG_TAB_ROW_RE = re.compile(
+    r"^\s*+[<\[（(〈《【［]?\s*+"
+    r"(?:(?:figures?\.?|figs?\.?|tables?\.?|tabs?\.?|plates?\.?|maps?\.?|charts?\.?|boxes|box|"
+    r"hình|bảng|sơ\s+đồ|biểu\s+đồ)(?:(?<=\.)\s*+|\s++)" + _FIG_TAB_ROW_ID_PAT +
+    r"|(?:(?:附|付|补|補|续|續|参考)?(?:図表|[图圖図表]|写真)|그림|도표|사진|부도|부표|표)\s*+[\-－–—−]?\s*+"
+    + _FIG_TAB_ROW_ID_PAT +
+    r"|第\s*+[0-9０-９一二三四五六七八九十.\-．－–—−]{1,12}\s*+(?:図表|図|表|写真))",
     re.IGNORECASE,
 )
 _TOC_STOP_PROSE_HEAD_RE = re.compile(
@@ -117,7 +132,7 @@ _TOC_PAGE_TOKEN_RE = re.compile(
     re.IGNORECASE,
 )
 _TOC_LINE_TRAILING_PAGE_RE = re.compile(
-    r"^(?P<head>.{3,}?)(?:(?<![.·\-–—_\ufffd])[.·\-–—_\ufffd]{2,}+|(?<!\s)\s++)\s*+"
+    r"^(?P<head>.{3,}?)(?:(?<![.·・\-–—_\ufffd])[.·・\-–—_\ufffd]{2,}+|(?<!\s)\s++)\s*+"
     rf"(?P<page>\d{{1,4}}|{_STRICT_ROMAN_PAGE_PAT}|\d{{1,2}}-\d{{1,3}}|[A-Z]{{1,2}}-\d{{1,3}})[ \t]*+$",
     re.IGNORECASE,
 )
@@ -146,9 +161,9 @@ _MONTH_YEAR_TAIL_RE = re.compile(
 _WEAK_TOC_HEAD_END_RE = re.compile(r"[=+\-,({\[<>，、；：。！？]$")
 # A Chinese sentence or clause that ends in this punctuation before a number is prose with a footnote mark, not a TOC row
 _CJK_PROSE_END_RE = re.compile(r"[，、；：。！？」』]$")
-_TOC_DOTTED_RE = re.compile(r"(?:\.{3,}|·{3,}|-{3,}|–{3,}|—{3,}|_{3,}|…{2,}|\ufffd{3,})")
+_TOC_DOTTED_RE = re.compile(r"(?:\.{3,}|·{3,}|・{3,}|-{3,}|–{3,}|—{3,}|_{3,}|…{2,}|\ufffd{3,})")
 _LONG_DOT_LEADER_RE = re.compile(
-    r"(?:(?:\. ?){4,}|(?:· ?){4,}|(?:- ?){4,}|(?:– ?){4,}|(?:— ?){4,}|(?:_ ?){4,}|…{2,}|(?:\ufffd ?){3,})"
+    r"(?:(?:\. ?){4,}|(?:· ?){4,}|(?:・ ?){4,}|(?:- ?){4,}|(?:– ?){4,}|(?:— ?){4,}|(?:_ ?){4,}|…{2,}|(?:\ufffd ?){3,})"
 )
 _WORD_NUM_PAT = r"(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
 _PART_LABEL_RE = re.compile(
@@ -269,9 +284,10 @@ _FRONT_MATTER_RE = re.compile(
     rf"^(?:{_ZH_PREFACE}|{_ZH_TOC}|封\s*面|封\s*底|扉\s*[页頁]|版\s*[权權]|出版[说說]明|[编編]写[说說]明|編寫說明|[编編]者的[话話]|"
     r"凡\s*例|[内內]容提要|[内內]容[简簡]介|摘\s*要|中文摘要|英文摘要|[关關][键鍵][词詞]|致\s*[谢謝]|誌\s*謝|[谢謝]\s*[辞辭]|"
     r"[编編]委[会會]|口試委員(?:會)?審定書|[图圖図]\s*(?:表\s*)?目\s*[录錄次]|表\s*目\s*[录錄次]|插[图圖]目[录錄]|[缩縮]略[语語]|符[号號][说說]明|"
-    r"(?:表\s*紙|要\s*旨|概\s*要|謝\s*辞|〈?\s*요\s*약\s*〉?|초\s*록|국문\s*요약|영문\s*요약|"
+    r"(?:表\s*紙|要\s*旨|概\s*要|謝\s*辞|〈?\s*요\s*약\s*〉?|초\s*록|"
     r"일\s*러\s*두\s*기|범\s*례|표\s*지|감사의\s*글|사\s*사)\s*$|"
-    r"(?:그림|표|도표|사진)\s*(?:목\s*차|차\s*례))|"
+    r"(?:국문|영문)\s*요\s*약(?:\s*[(\[（][^)\]）]{1,40}[)\]）])?\s*$|"
+    r"(?:그\s*림|표|도\s*표|사\s*진)\s*(?:목\s*차|차\s*례))|"
     r"^distribution\s*$|"
     r"(?>^.*?creative\s+commons).*?\bpreface\s*$",
     re.IGNORECASE,

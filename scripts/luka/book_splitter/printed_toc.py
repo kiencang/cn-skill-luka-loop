@@ -9,6 +9,7 @@ from .constants import (
     _BARE_TOC_STRUCTURAL_LABEL_RE,
     _CJK_PROSE_END_RE,
     _LEADING_BULLET_RE,
+    _LIST_OF_FIG_TAB_ROW_RE,
     _LONG_DOT_LEADER_RE,
     _MONTH_YEAR_TAIL_RE,
     _NON_TOC_LIST_RE,
@@ -557,8 +558,12 @@ def _extract_visual_rows(page: Any) -> list[dict[str, Any]]:
 def _detect_toc_heading_flags(rows: list[dict[str, Any]], median_sz: float) -> tuple[bool, bool, bool]:
     """Detect `(has_heading, is_non_toc_list, has_stop_prose_head)` from top visual rows."""
     has_heading = False
+    heading_sz = 0.0
+    heading_y0 = 1.0
     has_index_word = False
     has_toc_table_hdr = False
+    non_toc_sz: float | None = None
+    has_stop_prose_head = False
     for idx_r, r in enumerate(rows[:6]):
         txt = r["text"]
         if len(txt) > 85:
@@ -576,13 +581,30 @@ def _detect_toc_heading_flags(rows: list[dict[str, Any]], median_sz: float) -> t
         if is_tiny_running_hdr:
             continue
         stripped_t = _LEADING_BULLET_RE.sub("", txt).strip()
-        if len(stripped_t) <= 65 and (
-            _TOC_HEADING_RE.search(stripped_t)
+        is_plain_heading_row = (
+            len(stripped_t) <= 65
+            and r["y0_norm"] <= 0.35
+            and not r["trailing_page"]
+            and not r["leading_page"]
+            and not int(r.get("goto_page") or 0)
+        )
+        if is_plain_heading_row and _NON_TOC_LIST_RE.search(stripped_t):
+            if non_toc_sz is None or float(r["max_size"]) > non_toc_sz:
+                non_toc_sz = float(r["max_size"])
+            continue
+        if (
+            not has_heading
+            and len(stripped_t) <= 65
+            and _TOC_HEADING_RE.search(stripped_t)
             and not _TOC_PROSE_MENTION_RE.search(txt)
             and not _NON_TOC_LIST_RE.search(stripped_t)
         ):
             has_heading = True
-            break
+            heading_sz = float(r["max_size"])
+            heading_y0 = float(r["y0_norm"])
+            continue
+        if is_plain_heading_row and idx_r < 5 and _TOC_STOP_PROSE_HEAD_RE.match(stripped_t):
+            has_stop_prose_head = True
         if stripped_t.lower() == "index":
             has_index_word = True
         if _TOC_TABLE_HEADER_RE.search(stripped_t):
@@ -591,18 +613,15 @@ def _detect_toc_heading_flags(rows: list[dict[str, Any]], median_sz: float) -> t
         has_heading = True
 
     is_non_toc_list = False
-    has_stop_prose_head = False
-    if not has_heading:
-        for r in rows[:5]:
-            if r["y0_norm"] > 0.35:
-                continue
-            stripped_h = _LEADING_BULLET_RE.sub("", r["text"]).strip()
-            if len(stripped_h) <= 65 and not r["trailing_page"]:
-                if _NON_TOC_LIST_RE.search(stripped_h):
-                    is_non_toc_list = True
-                    break
-                if _TOC_STOP_PROSE_HEAD_RE.match(stripped_h):
-                    has_stop_prose_head = True
+    if non_toc_sz is not None:
+        # An explicit List of Figures/Tables heading (e.g. "표 목 차" at 20pt) overrides a small running header
+        # ("목 차" / "Contents") at the top of the page, while a tiny unnumbered sub-label cannot override a main TOC title.
+        running_toc_header = heading_y0 < 0.12 and heading_sz <= max(13.5, median_sz * 1.35)
+        if (not has_heading) or running_toc_header or (non_toc_sz >= heading_sz * 0.90):
+            is_non_toc_list = True
+            has_heading = False
+    if has_heading:
+        has_stop_prose_head = False
     return has_heading, is_non_toc_list, has_stop_prose_head
 
 
@@ -651,14 +670,27 @@ def _score_row_subset(rows: list[dict[str, Any]], median_sz: float) -> tuple[flo
         effective_ints = lead_ints
         effective_lines = lead_cnt
         effective_strong_lines = lead_cnt
+        scored_rows = [r for r in rows if r["leading_page"]]
     elif use_goto:
         effective_ints = goto_ints
         effective_lines = goto_cnt
         effective_strong_lines = goto_cnt
+        scored_rows = [r for r in rows if int(r.get("goto_page") or 0) > 0]
     else:
         effective_ints = trailing_ints
         effective_lines = toc_lines
         effective_strong_lines = right_toc_lines
+        scored_rows = [r for r in rows if r["trailing_page"]]
+
+    # Continuation pages of multi-page Lists of Figures/Tables often carry a generic running header ("Contents" /
+    # "목 차") and no list heading of their own, but almost every row starts with a figure/table label.
+    if not is_non_toc_list and len(scored_rows) >= 3:
+        fig_tab_rows = sum(1 for r in scored_rows if _LIST_OF_FIG_TAB_ROW_RE.match(r["text"]))
+        if (len(scored_rows) >= 4 and (fig_tab_rows / float(len(scored_rows))) >= 0.60) or (
+            fig_tab_rows == len(scored_rows)
+        ):
+            is_non_toc_list = True
+            has_heading = False
 
     inc_pairs = sum(1 for a, b in zip(effective_ints, effective_ints[1:]) if 0 <= b - a <= 250)
     score = 0.0
@@ -734,14 +766,15 @@ def _score_toc_page(text: str) -> tuple[float, int, bool]:
         and not _NON_TOC_LIST_RE.search(ln)
         for ln in lines[:6]
     )
-    is_non_toc_list = False
-    if not has_heading:
-        for ln in lines[:5]:
-            if len(ln) <= 65 and _NON_TOC_LIST_RE.search(ln) and not _TOC_LINE_TRAILING_PAGE_RE.match(ln):
-                is_non_toc_list = True
-                break
+    is_non_toc_list = any(
+        len(ln) <= 65 and _NON_TOC_LIST_RE.search(ln) and not _TOC_LINE_TRAILING_PAGE_RE.match(ln)
+        for ln in lines[:5]
+    )
+    if is_non_toc_list:
+        has_heading = False
 
     toc_lines = 0
+    fig_tab_lines = 0
     dotted_lines = 0
     trailing_ints: list[int] = []
     long_prose_lines = 0
@@ -753,6 +786,8 @@ def _score_toc_page(text: str) -> tuple[float, int, bool]:
             has_dots = bool(_TOC_DOTTED_RE.search(ln))
             if has_dots or (not _WEAK_TOC_HEAD_END_RE.search(head_s)):
                 toc_lines += 1
+                if _LIST_OF_FIG_TAB_ROW_RE.match(ln):
+                    fig_tab_lines += 1
                 if has_dots:
                     dotted_lines += 1
                 pg_str = m.group("page")
@@ -760,6 +795,12 @@ def _score_toc_page(text: str) -> tuple[float, int, bool]:
                     trailing_ints.append(int(pg_str))
         elif _display_len(ln) >= 75 and not ln.endswith((".", ":")):
             long_prose_lines += 1
+
+    if not is_non_toc_list and toc_lines >= 3 and (
+        (toc_lines >= 4 and (fig_tab_lines / float(toc_lines)) >= 0.60) or fig_tab_lines == toc_lines
+    ):
+        is_non_toc_list = True
+        has_heading = False
 
     inc_pairs = sum(1 for i in range(len(trailing_ints) - 1) if 0 <= trailing_ints[i + 1] - trailing_ints[i] <= 250)
     score = 0.0
