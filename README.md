@@ -1,6 +1,6 @@
 # cjk-skill-luka-loop
 
-Skill cho **Gemini Task**: dịch tài liệu PDF **tiếng Trung (giản thể và phồn thể), tiếng Nhật và tiếng Hàn (CJK)** sang trang HTML tiếng Việt, giữ nguyên bố cục, hình ảnh và công thức. Đây là bản CJK (Trung–Nhật–Hàn) của [skill-luka-loop](https://github.com/kiencang/skill-luka-loop) (bản dịch Anh–Việt).
+Skill cho **Gemini Task**: dịch tài liệu PDF **tiếng Trung (giản thể và phồn thể), tiếng Nhật và tiếng Hàn (CJK)** sang trang HTML tiếng Việt, giữ nguyên bố cục, hình ảnh và công thức toán học.
 
 > [!WARNING]
 > **Phiên bản thử nghiệm.** Skill đang trong giai đoạn thử nghiệm, có thể còn lỗi và sẽ thay đổi trong các bản sau. Hãy đối chiếu bản dịch với tài liệu gốc trước khi sử dụng.
