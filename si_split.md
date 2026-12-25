@@ -1,6 +1,6 @@
-# Hướng dẫn Luồng A — Chia Sách PDF Tiêu Chuẩn theo Chương (`cn-skill-luka-loop`)
+# Hướng dẫn Luồng A — Chia Sách PDF Tiêu Chuẩn theo Chương (`cjk-skill-luka-loop`)
 
-> Tài liệu chuyên trách **Chia sách PDF theo chương** cho skill [`cn-skill-luka-loop`](./SKILL.md). Chỉ đọc tệp này khi người dùng yêu cầu chia sách/tách chương hoặc khi PDF vượt ngưỡng `500` trang / `1.000` hình ở Luồng B. Đảm bảo đã kiểm tra PyMuPDF (Bước 0 trong [`SKILL.md`](./SKILL.md)); nếu cần xuất ảnh soi trang mục lục, dùng lệnh `render` ở mục **Phụ lục** trong `SKILL.md`.
+> Tài liệu chuyên trách **Chia sách PDF theo chương** cho skill [`cjk-skill-luka-loop`](./SKILL.md). Chỉ đọc tệp này khi người dùng yêu cầu chia sách/tách chương hoặc khi PDF vượt ngưỡng `500` trang / `1.000` hình ở Luồng B. Đảm bảo đã kiểm tra PyMuPDF (Bước 0 trong [`SKILL.md`](./SKILL.md)); nếu cần xuất ảnh soi trang mục lục, dùng lệnh `render` ở mục **Phụ lục** trong `SKILL.md`.
 
 ---
 

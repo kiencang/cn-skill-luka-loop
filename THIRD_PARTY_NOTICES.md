@@ -2,7 +2,7 @@
 
 ## Giấy phép của dự án
 
-Mã nguồn trong kho `cn-skill-luka-loop` (gồm `SKILL.md`, các tệp `si_*.md` và mã Python trong `scripts/`) do Nguyễn Đức Anh viết, phát hành theo **Giấy phép MIT**. Xem [LICENSE](LICENSE).
+Mã nguồn trong kho `cjk-skill-luka-loop` (gồm `SKILL.md`, các tệp `si_*.md` và mã Python trong `scripts/`) do Nguyễn Đức Anh viết, phát hành theo **Giấy phép MIT**. Xem [LICENSE](LICENSE).
 
 ## Thành phần bên thứ ba
 

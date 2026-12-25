@@ -58,7 +58,7 @@ class TestSkillManifest(unittest.TestCase):
         self.assertIsNotNone(m, "SKILL.md must start with YAML frontmatter")
         assert m is not None
         fields = dict(line.split(":", 1) for line in m.group(1).splitlines() if ":" in line)
-        self.assertEqual(fields.get("name", "").strip(), "cn-skill-luka-loop")
+        self.assertEqual(fields.get("name", "").strip(), "cjk-skill-luka-loop")
         self.assertGreater(len(fields.get("description", "").strip()), 50)
 
     def test_local_markdown_links_resolve(self) -> None:

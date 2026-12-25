@@ -1,9 +1,9 @@
 ---
-name: cn-skill-luka-loop
+name: cjk-skill-luka-loop
 description: Quy trình dịch tệp PDF tiếng Trung (giản thể hoặc phồn thể, kể cả bản scan) sang HTML tiếng Việt giữ tối đa bố cục từng trang (tách pha dịch Markdown trung gian trước khi dựng HTML/CSS cô lập từng trang) và chia sách PDF thành từng chương. Kích hoạt khi người dùng muốn dịch PDF tiếng Trung / tiếng Hoa / 中文 sang tiếng Việt (kể cả kèm "giữ định dạng", "giữ bố cục", "giữ layout", "bảo toàn thiết kế"), hoặc khi yêu cầu "chia sách", "tách sách", "tách chương", "chia file PDF", "split book".
 ---
 
-# cn-skill-luka-loop
+# cjk-skill-luka-loop
 
 Phiên bản Luka-Loop dịch **tiếng Trung (giản thể và phồn thể) → tiếng Việt** cho máy chủ Linux: dùng chung bộ tách hình (figure extractor), chia sách, Auto-QA và đóng gói HTML (mã Python của Luka-Loop đóng gói trong `scripts/`, ưu tiên **PyMuPDF** và tự chuyển sang bộ dự phòng có sẵn nếu không cài được PyMuPDF). Skill có 2 luồng độc lập; người dùng **không cần gõ hay ghi nhớ bất kỳ lệnh dòng lệnh (CLI) nào** — chỉ cần nêu yêu cầu bằng ngôn ngữ tự nhiên, agent sẽ tự chạy mọi lệnh bên dưới.
 
@@ -20,11 +20,11 @@ Phiên bản Luka-Loop dịch **tiếng Trung (giản thể và phồn thể) �
 
 ## Bước 0: Nạp tài nguyên, gắn `scripts/` & Kiểm tra bộ xử lý PDF (PDF engine) (một lần mỗi phiên)
 
-1. **Nạp đủ tệp `scripts/` trong 1 lượt:** Nếu `skills/user/cn-skill-luka-loop/scripts/` chưa tồn tại hoặc chưa đủ tệp trên đĩa, gọi **`get_skill_resources`** trong **đúng 1 lượt** (turn) với **toàn bộ các tệp `scripts/...` có trong `file_names`** của skill — kèm `si_translation.md` (nếu chạy Luồng B) hoặc `si_split.md` (nếu chạy Luồng A) để tiết kiệm lượt. *(Chưa nạp `si_layout.md` ở bước này — giữ nguyên cơ chế nạp theo pha.)*
+1. **Nạp đủ tệp `scripts/` trong 1 lượt:** Nếu `skills/user/cjk-skill-luka-loop/scripts/` chưa tồn tại hoặc chưa đủ tệp trên đĩa, gọi **`get_skill_resources`** trong **đúng 1 lượt** (turn) với **toàn bộ các tệp `scripts/...` có trong `file_names`** của skill — kèm `si_translation.md` (nếu chạy Luồng B) hoặc `si_split.md` (nếu chạy Luồng A) để tiết kiệm lượt. *(Chưa nạp `si_layout.md` ở bước này — giữ nguyên cơ chế nạp theo pha.)*
 2. **Gắn liên kết `scripts` & kiểm tra bộ xử lý PDF:** Có thể chạy gộp lệnh dưới đây cùng lệnh Bước 1 (Luồng B) hoặc A1 (Luồng A) trong cùng 1 lệnh bash để tiết kiệm thêm 1 lượt:
 
 ```bash
-[ -e scripts ] || ln -sfn skills/user/cn-skill-luka-loop/scripts scripts
+[ -e scripts ] || ln -sfn skills/user/cjk-skill-luka-loop/scripts scripts
 python3 -B -c 'import pymupdf; print("PyMuPDF", pymupdf.VersionBind)' 2>/dev/null   || python3 -m pip install -q --disable-pip-version-check --retries 1 --timeout 5 -r scripts/requirements.txt 2>/dev/null   || python3 -B -c 'import pypdf, pdfplumber, PIL, shutil; assert shutil.which("pdftoppm"); print("Fallback engine OK: pypdf + pdfplumber + Pillow + pdftoppm")'
 ```
 

@@ -1,6 +1,6 @@
-# Bộ PDF mẫu tự tạo cho `cn-skill-luka-loop`
+# Bộ PDF mẫu tự tạo cho `cjk-skill-luka-loop`
 
-Thư mục này chứa các tệp PDF tiếng Trung **tự soạn (không bản quyền bên thứ ba)** dùng để kiểm thử quy trình dịch của `cn-skill-luka-loop`. Thư mục `dev/` đã nằm trong `export-ignore` của `.gitattributes`, nên các tệp ở đây không đi vào gói `cn-skill-luka-loop.zip` phát hành cho người dùng.
+Thư mục này chứa các tệp PDF tiếng Trung **tự soạn (không bản quyền bên thứ ba)** dùng để kiểm thử quy trình dịch của `cjk-skill-luka-loop`. Thư mục `dev/` đã nằm trong `export-ignore` của `.gitattributes`, nên các tệp ở đây không đi vào gói `cjk-skill-luka-loop.zip` phát hành cho người dùng.
 
 ---
 

@@ -1,6 +1,6 @@
-# Bộ Quy tắc Tái Tạo Thiết Kế & Dàn Trang HTML/CSS (`cn-skill-luka-loop` — Pha Thiết Kế)
+# Bộ Quy tắc Tái Tạo Thiết Kế & Dàn Trang HTML/CSS (`cjk-skill-luka-loop` — Pha Thiết Kế)
 
-> Tài liệu chuyên trách **Typography & Bảo toàn Thiết kế Từng Trang** cho Bước 3 & Bước 4 của skill [`cn-skill-luka-loop`](./SKILL.md). Đọc file này ngay khi bắt đầu Bước 3 để dựng `work/draft.html` từ `work/translated.md`, PDF gốc, `manifest.json` và ảnh tách ra từ file PDF.
+> Tài liệu chuyên trách **Typography & Bảo toàn Thiết kế Từng Trang** cho Bước 3 & Bước 4 của skill [`cjk-skill-luka-loop`](./SKILL.md). Đọc file này ngay khi bắt đầu Bước 3 để dựng `work/draft.html` từ `work/translated.md`, PDF gốc, `manifest.json` và ảnh tách ra từ file PDF.
 
 ---
 

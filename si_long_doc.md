@@ -1,6 +1,6 @@
-# Hướng dẫn Chế độ Tài liệu Dài — Điều phối Subagent (`cn-skill-luka-loop`)
+# Hướng dẫn Chế độ Tài liệu Dài — Điều phối Subagent (`cjk-skill-luka-loop`)
 
-> Tài liệu chuyên trách **dịch PDF dài `> 30` trang (tới `500` trang)** cho Luồng B của skill [`cn-skill-luka-loop`](./SKILL.md). Chỉ nạp và đọc trọn 1 lần tệp này sau Bước 1 khi `total_pages > 30` và môi trường hỗ trợ subagent. *(Nếu `total_pages <= 30` hoặc môi trường không hỗ trợ subagent, bỏ qua tệp này và chạy trực tiếp Bước 2 → Bước 4 trong [`SKILL.md`](./SKILL.md).)*
+> Tài liệu chuyên trách **dịch PDF dài `> 30` trang (tới `500` trang)** cho Luồng B của skill [`cjk-skill-luka-loop`](./SKILL.md). Chỉ nạp và đọc trọn 1 lần tệp này sau Bước 1 khi `total_pages > 30` và môi trường hỗ trợ subagent. *(Nếu `total_pages <= 30` hoặc môi trường không hỗ trợ subagent, bỏ qua tệp này và chạy trực tiếp Bước 2 → Bước 4 trong [`SKILL.md`](./SKILL.md).)*
 
 ---
 
@@ -39,7 +39,7 @@ python3 -B scripts/extract_pdf_assets.py plan-chunks --manifest 'work/assets/man
 Bạn là Subagent Dịch cho khúc chunk_<XX> của một tài liệu PDF dài, làm việc trong ngữ cảnh sạch.
 Mọi lệnh bash bắt đầu bằng `cd '<WORKDIR>' && `; mọi tệp đọc/ghi nằm dưới <WORKDIR>/. Không mở tệp PDF gốc '<PDF_PATH>' (chỉ dùng làm tham số --pdf của lệnh render).
 
-1. Đọc trọn `skills/user/cn-skill-luka-loop/si_translation.md` và `work/chunks/chunk_<XX>_manifest.json` (gọi tắt: manifest khúc). Mọi chỗ si_translation.md nói `work/translated.md` thì hiểu là `md_file` của manifest khúc.
+1. Đọc trọn `skills/user/cjk-skill-luka-loop/si_translation.md` và `work/chunks/chunk_<XX>_manifest.json` (gọi tắt: manifest khúc). Mọi chỗ si_translation.md nói `work/translated.md` thì hiểu là `md_file` của manifest khúc.
 2. Đọc tệp `pdf_file` của manifest khúc: trang 1 của tệp là trang gốc `start_page`. Nếu `lookahead_page` khác null, trang cuối của tệp là trang gốc đó: chỉ đọc để nối câu (bước 4), KHÔNG dịch, KHÔNG ghi `<!-- p:<lookahead_page> -->`. Số trong `<!-- p:N -->` luôn là số trang gốc, không phải số trang trong tệp PDF khúc.
 3. Trang scan và hình: với mỗi trang trong `scanned_pages` của manifest khúc, render đúng trang đó bằng `python3 -B scripts/extract_pdf_assets.py render --pdf '<PDF_PATH>' --out-dir 'work/pages' --pages '<p>'` và đọc chữ từ ảnh `work/pages/page_<p>.png` theo si_translation.md (ảnh trong tệp PDF khúc không đủ nét cho chữ Hán nhỏ). Mở xem từng ảnh `work/assets/<file>` trong `figures` của manifest khúc. Với mỗi trang trong `scanned_pages` hoặc `manual_crop_pages` (hình trên đó chưa được tách), và mỗi hình Nhóm B bị sót hoặc cắt hỏng rõ ràng (thiếu một phần hình, mất nhãn trục/chú giải, dính chữ ngoài hình): render đúng trang đó (nếu chưa có), ghi mảng JSON vào `work/chunks/chunk_<XX>_crop_spec.json` (mỗi phần tử gồm `page_png`, `box` [x0, y0, x1, y1] chuẩn hóa 0.0–1.0, `out_name`, `auto_trim: true`), chạy `python3 -B scripts/extract_pdf_assets.py crop --spec 'work/chunks/chunk_<XX>_crop_spec.json' --out-dir 'work/assets'`, mở xem ảnh vừa cắt rồi dùng `out_name` trong `[FIG: ...]`. KHÔNG cắt sơ đồ Nhóm A (để dựng HTML/CSS). Không render trang nào khác; giữ nguyên ảnh trong `work/pages/`.
 4. Thuật ngữ và ranh giới khúc (không dịch trùng trang nào):
@@ -62,7 +62,7 @@ python3 -B scripts/extract_pdf_assets.py check-chunks --plan 'work/chunks/plan.j
 ## 3. Pha Dựng Layout (chốt khung 1 lần → chạy song song cuốn chiếu / rolling concurrency pool)
 
 ### 3a. Chốt Global CSS (`work/theme_head.html`)
-- Nạp [si_layout.md](./si_layout.md) bằng `get_skill_resources` (để tệp có sẵn trên đĩa tại `<WORKDIR>/skills/user/cn-skill-luka-loop/si_layout.md`), rồi mở xem toàn bộ các ảnh trang mẫu tiêu biểu (representative sample pages) do `check-chunks` liệt kê ở dòng `Sample pages for Global CSS` (tối thiểu `10` trang rải đều từ đầu, giữa đến cuối toàn bộ tài liệu gồm trang đầu, thân bài, bảng, hình/sơ đồ, callout, công thức/chú thích và phần cuối; mở song song `1–2` lượt, `5` ảnh/lượt; tự `render` các trang chưa có trong `work/pages/` bằng một lệnh `--pages 'p1,p2,...'`).
+- Nạp [si_layout.md](./si_layout.md) bằng `get_skill_resources` (để tệp có sẵn trên đĩa tại `<WORKDIR>/skills/user/cjk-skill-luka-loop/si_layout.md`), rồi mở xem toàn bộ các ảnh trang mẫu tiêu biểu (representative sample pages) do `check-chunks` liệt kê ở dòng `Sample pages for Global CSS` (tối thiểu `10` trang rải đều từ đầu, giữa đến cuối toàn bộ tài liệu gồm trang đầu, thân bài, bảng, hình/sơ đồ, callout, công thức/chú thích và phần cuối; mở song song `1–2` lượt, `5` ảnh/lượt; tự `render` các trang chưa có trong `work/pages/` bằng một lệnh `--pages 'p1,p2,...'`).
 - Ghi **1 tệp duy nhất** `work/theme_head.html` chứa trọn `<!DOCTYPE html>` đến hết `</head>`:
   - Global CSS chuẩn Mục 2 của [si_layout.md](./si_layout.md) (font `'Inter'`, `html { font-size: 18px; }`, `--page-width` và `--page-pad-x` chọn theo bố cục thân bài chính, bảng biến màu `--doc-*`, và hệ thống class dùng chung — shared design tokens & classes — cho toàn tài liệu). Với các class đặc thù định nghĩa thêm (hộp ví dụ, nhãn chương, kiểu bảng…), ghi kèm 1 dòng comment CSS ngắn (`/* ... */`) ngay trên class để mọi Subagent Layout ở Mục 3b dùng đồng bộ.
   - Nhúng đúng 1 thẻ `<script id="MathJax-script" ...>` bản `3.2.2` nếu `check-chunks` báo `Has LaTeX: yes`.
@@ -76,7 +76,7 @@ python3 -B scripts/extract_pdf_assets.py check-chunks --plan 'work/chunks/plan.j
 Bạn là Subagent Layout cho khúc chunk_<XX> của một tài liệu PDF dài, làm việc trong ngữ cảnh sạch; các khúc khác do subagent khác dựng song song.
 Mọi lệnh bash bắt đầu bằng `cd '<WORKDIR>' && `; mọi tệp đọc/ghi nằm dưới <WORKDIR>/. Không mở tệp PDF gốc '<PDF_PATH>' (chỉ dùng làm tham số --pdf của lệnh render).
 
-1. Đọc trọn `skills/user/cn-skill-luka-loop/si_layout.md`, `work/theme_head.html`, `work/chunks/chunk_<XX>_manifest.json` (gọi tắt: manifest khúc) và tệp `md_file` của manifest khúc.
+1. Đọc trọn `skills/user/cjk-skill-luka-loop/si_layout.md`, `work/theme_head.html`, `work/chunks/chunk_<XX>_manifest.json` (gọi tắt: manifest khúc) và tệp `md_file` của manifest khúc.
 2. Áp dụng si_layout.md với các điều chỉnh của chế độ khúc:
    - `work/translated.md` hiểu là `md_file`; `work/draft.html` hiểu là `html_file` của manifest khúc.
    - Global CSS đã chốt trong `work/theme_head.html`: dùng lại biến và class ở đó, KHÔNG sửa tệp này. Cần kiểu riêng thì đặt trong `<style>` cục bộ ngay trong `html_file`, chỉ dùng bộ chọn `#pdf-page-N ...`.

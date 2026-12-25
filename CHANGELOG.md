@@ -1,6 +1,6 @@
 # Nhật ký thay đổi
 
-Phiên bản hiện tại của Skill ghi trong tệp [version.txt](./version.txt). Bản phát hành đầy đủ xem tại [GitHub Releases](https://github.com/kiencang/cn-skill-luka-loop/releases).
+Phiên bản hiện tại của Skill ghi trong tệp [version.txt](./version.txt). Bản phát hành đầy đủ xem tại [GitHub Releases](https://github.com/kiencang/cjk-skill-luka-loop/releases).
 
 ## [0.2.5] - 2026-12-21
 - (Theo `skill-luka-loop` 1.0.47) Siết chặt lớp bảo vệ của bản dịch HTML xuất ra: thẻ bảo mật CSP, lớp chắn liên kết MathJax và kịch bản in theo kích thước trang (`Ctrl+P`) vẫn được gắn đúng ngay cả khi thuộc tính của thẻ `<head>`, `<style>`, `<script>` hay `<section>` có chứa dấu `>` trong ngoặc kép/đơn; đồng thời Auto-QA chặn thêm các thuộc tính SVG (`fill`, `stroke`, `filter`, `clip-path`, `mask`, `marker*`, `cursor`) trỏ `url(...)` ra địa chỉ bên ngoài (vẫn cho phép tham chiếu nội bộ `#id` và ảnh nhúng `data:image/*`).

@@ -1,4 +1,4 @@
-# cn-skill-luka-loop
+# cjk-skill-luka-loop
 
 Skill cho **Gemini Task**: dịch tài liệu PDF tiếng Trung (giản thể và phồn thể) sang trang HTML tiếng Việt, giữ nguyên bố cục, hình ảnh và công thức. Đây là bản tiếng Trung của [skill-luka-loop](https://github.com/kiencang/skill-luka-loop) (bản dịch Anh–Việt).
 
@@ -6,8 +6,8 @@ Skill cho **Gemini Task**: dịch tài liệu PDF tiếng Trung (giản thể v�
 > **Phiên bản thử nghiệm.** Skill đang trong giai đoạn thử nghiệm, có thể còn lỗi và sẽ thay đổi trong các bản sau. Hãy đối chiếu bản dịch với tài liệu gốc trước khi sử dụng.
 
 > [!TIP]
-> ### ⬇️ Tải Skill CN Luka Loop: [cn-skill-luka-loop.zip](https://github.com/kiencang/cn-skill-luka-loop/releases/latest/download/cn-skill-luka-loop.zip)
-> ![Tổng lượt tải](https://img.shields.io/github/downloads/kiencang/cn-skill-luka-loop/total?label=L%C6%B0%E1%BB%A3t%20t%E1%BA%A3i&color=brightgreen)<br>
+> ### ⬇️ Tải Skill CJK Luka Loop: [cjk-skill-luka-loop.zip](https://github.com/kiencang/cjk-skill-luka-loop/releases/latest/download/cjk-skill-luka-loop.zip)
+> ![Tổng lượt tải](https://img.shields.io/github/downloads/kiencang/cjk-skill-luka-loop/total?label=L%C6%B0%E1%BB%A3t%20t%E1%BA%A3i&color=brightgreen)<br>
 > Luôn là bản mới nhất. Tải tệp này về máy, **không cần giải nén**, rồi tải lên Gemini Task theo [hướng dẫn cài đặt](#cài-đặt-skill) bên dưới.
 
 > [!IMPORTANT]
@@ -83,7 +83,7 @@ Bấm chọn **Tùy chỉnh** > **Kỹ năng** > **Tạo**.
 </p>
 
 ### Bước 2: Bấm Tải lên > Chọn tệp
-Ở bước này bạn chọn tệp `cn-skill-luka-loop.zip` vừa tải xuống khi nãy.
+Ở bước này bạn chọn tệp `cjk-skill-luka-loop.zip` vừa tải xuống khi nãy.
 
 <p align="center">
   <img src="images/02.png" alt="Bước 2: Tải lên > Chọn tệp">
@@ -108,7 +108,7 @@ Bây giờ bạn vào mục `Nhiệm vụ` (Task) trên Gemini tải lên một 
 Khi xong, bạn có thể đọc bản dịch ngay trong luồng làm việc của Gemini Task, hoặc tải file `.html` về và mở bằng trình duyệt. Nếu cần bản PDF, mở file bằng Chrome hoặc Edge, nhấn Ctrl+P rồi chọn **Lưu dưới dạng PDF**: mỗi trang của bản dịch thành đúng một trang PDF, cùng kích thước như trên màn hình.
 
 > [!TIP]
-> Để Skill nạp nhanh hơn bạn có thể chỉ đích danh Skill cần dùng (vì một tài khoản có thể có nhiều Skill) bằng cách gõ `@` rồi chọn `cn-skill-luka-loop`.
+> Để Skill nạp nhanh hơn bạn có thể chỉ đích danh Skill cần dùng (vì một tài khoản có thể có nhiều Skill) bằng cách gõ `@` rồi chọn `cjk-skill-luka-loop`.
 
 <details>
 <summary><b>Dùng tài khoản Gemini trả phí?</b></summary>
@@ -134,7 +134,7 @@ Nếu muốn chia một cuốn sách lớn thành các phần nhỏ hơn, bạn 
 
 Tính năng này đặc biệt hữu ích nếu bạn chỉ muốn dịch một hoặc vài chương cụ thể trong cuốn sách.
 
-Giới hạn dung lượng file PDF tải lên qua giao diện của Gemini Task ở thời điểm hiện tại là **45MB** (đây là giới hạn của bản thân Gemini Task không phải giới hạn của `cn-skill-luka-loop`). Nếu sách của mọi người lớn hơn dung lượng này, cách tốt nhất là chia nó ra, cách chia đơn giản nhất là bật file PDF bằng trình duyệt, nhấn Ctrl + P, rồi chọn khoảng trang muốn lấy.
+Giới hạn dung lượng file PDF tải lên qua giao diện của Gemini Task ở thời điểm hiện tại là **45MB** (đây là giới hạn của bản thân Gemini Task không phải giới hạn của `cjk-skill-luka-loop`). Nếu sách của mọi người lớn hơn dung lượng này, cách tốt nhất là chia nó ra, cách chia đơn giản nhất là bật file PDF bằng trình duyệt, nhấn Ctrl + P, rồi chọn khoảng trang muốn lấy.
 
 > [!NOTE]
 > Lượt đầu tiên xử lý, máy ảo của Gemini sẽ phải tải file Skill về nên sẽ hơi chậm, các lượt sau cùng phiên đó sẽ nhanh hơn.
@@ -156,7 +156,7 @@ Có 2 thông tin:
 ## Quản lý Skill
 
 ### Xóa Skill
-Nếu muốn xóa Skill, bạn vào mục `Tùy chỉnh` > `Kỹ năng` và xóa nó đi. Khi xóa Skill các tính năng của cn-skill-luka-loop sẽ không áp dụng cho tài khoản của bạn nữa. Nôm na thì nó giống như mình gỡ một phần mềm khỏi máy tính vậy.
+Nếu muốn xóa Skill, bạn vào mục `Tùy chỉnh` > `Kỹ năng` và xóa nó đi. Khi xóa Skill các tính năng của cjk-skill-luka-loop sẽ không áp dụng cho tài khoản của bạn nữa. Nôm na thì nó giống như mình gỡ một phần mềm khỏi máy tính vậy.
 
 <p align="center">
   <img src="images/06-01.png" alt="Xóa Skill">
@@ -165,13 +165,13 @@ Nếu muốn xóa Skill, bạn vào mục `Tùy chỉnh` > `Kỹ năng` và xóa
 
 ### Cập nhật Skill
 > [!TIP]
-> Skill không tự động cập nhật, nếu bạn muốn cập nhật lên phiên bản mới nhất của `cn-skill-luka-loop`, đầu tiên bạn hãy xóa phiên bản cũ trước, rồi [tải](https://github.com/kiencang/cn-skill-luka-loop/releases/latest/download/cn-skill-luka-loop.zip) và tải lên phiên bản mới là được.
+> Skill không tự động cập nhật, nếu bạn muốn cập nhật lên phiên bản mới nhất của `cjk-skill-luka-loop`, đầu tiên bạn hãy xóa phiên bản cũ trước, rồi [tải](https://github.com/kiencang/cjk-skill-luka-loop/releases/latest/download/cjk-skill-luka-loop.zip) và tải lên phiên bản mới là được.
 
 ### Phiên bản
-Phiên bản của Skill ghi trong tệp `version.txt` nằm ngay trong gói tải về; các thay đổi của từng phiên bản xem ở [CHANGELOG.md trên GitHub](https://github.com/kiencang/cn-skill-luka-loop/blob/main/CHANGELOG.md).
+Phiên bản của Skill ghi trong tệp `version.txt` nằm ngay trong gói tải về; các thay đổi của từng phiên bản xem ở [CHANGELOG.md trên GitHub](https://github.com/kiencang/cjk-skill-luka-loop/blob/main/CHANGELOG.md).
 
 ## Nguồn gốc
-`cn-skill-luka-loop` là bản tiếng Trung của [skill-luka-loop](https://github.com/kiencang/skill-luka-loop), vốn là bản chuyển sang Gemini Task của [Luka-Loop](https://github.com/kiencang/Luka-Loop); các dự án dùng chung bộ tách hình và quy trình dịch. Bộ tách hình ở đây được bổ sung để nhận chú thích hình, bảng tiếng Trung (`图1`, `表1`…) và đoạn văn tiếng Trung.
+`cjk-skill-luka-loop` là bản tiếng Trung của [skill-luka-loop](https://github.com/kiencang/skill-luka-loop), vốn là bản chuyển sang Gemini Task của [Luka-Loop](https://github.com/kiencang/Luka-Loop); các dự án dùng chung bộ tách hình và quy trình dịch. Bộ tách hình ở đây được bổ sung để nhận chú thích hình, bảng tiếng Trung (`图1`, `表1`…) và đoạn văn tiếng Trung.
 
 ## Tuyên bố từ chối trách nhiệm
 Công cụ này có thể được sử dụng cho mục đích nghiên cứu và học tập cá nhân.
@@ -179,7 +179,7 @@ Công cụ này có thể được sử dụng cho mục đích nghiên cứu v�
 > [!CAUTION]
 > Bản dịch do AI tạo nên có thể có sai sót; với tài liệu y khoa, pháp lý hoặc có số liệu quan trọng, hãy đối chiếu với bản gốc trước khi sử dụng.
 
-`cn-skill-luka-loop` cũng như người phát triển nó không đưa ra bất kỳ bảo đảm rõ ràng hay ngụ ý nào, cũng như không tuyên bố rằng công cụ sẽ vận hành hoàn hảo, chính xác hoặc cập nhật. Người phát triển sẽ không chịu trách nhiệm cho bất kỳ tổn thất hay thiệt hại nào phát sinh trực tiếp hoặc gián tiếp liên quan đến hoặc phát sinh từ việc sử dụng công cụ này.
+`cjk-skill-luka-loop` cũng như người phát triển nó không đưa ra bất kỳ bảo đảm rõ ràng hay ngụ ý nào, cũng như không tuyên bố rằng công cụ sẽ vận hành hoàn hảo, chính xác hoặc cập nhật. Người phát triển sẽ không chịu trách nhiệm cho bất kỳ tổn thất hay thiệt hại nào phát sinh trực tiếp hoặc gián tiếp liên quan đến hoặc phát sinh từ việc sử dụng công cụ này.
 
 Nếu bản tiếng Trung của bạn đã có bản dịch tiếng Việt, hãy luôn ưu tiên tìm mua bản dịch do con người thực hiện thay vì sử dụng bản dịch của AI.
 
@@ -213,7 +213,7 @@ Với những trang có biểu đồ cực dày nét vẽ, bộ dự phòng khô
 <summary><b>Giấy phép & Thành phần bên thứ ba</b></summary>
 <br>
 
-Mã nguồn của `cn-skill-luka-loop` phát hành theo [Giấy phép MIT](LICENSE). Kho này không chứa mã của thư viện bên thứ ba nào; các thư viện chỉ được cài hoặc gọi khi chạy và thuộc giấy phép riêng của chúng:
+Mã nguồn của `cjk-skill-luka-loop` phát hành theo [Giấy phép MIT](LICENSE). Kho này không chứa mã của thư viện bên thứ ba nào; các thư viện chỉ được cài hoặc gọi khi chạy và thuộc giấy phép riêng của chúng:
 
 - **PyMuPDF** (bộ xử lý PDF chính): **GNU AGPL-3.0** hoặc giấy phép thương mại của Artifex. Khi chạy cùng PyMuPDF, việc sử dụng tuân theo điều khoản AGPL-3.0.
 - Bộ dự phòng: pypdf (BSD-3-Clause), pdfplumber và pdfminer.six (MIT), Pillow (MIT-CMU), Poppler `pdftoppm` và `pdfimages` (GPL, gọi như chương trình độc lập).

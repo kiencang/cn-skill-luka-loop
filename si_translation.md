@@ -1,6 +1,6 @@
-# Bộ Quy tắc Chuyên Dịch Thuật Trung–Việt Học Thuật (`cn-skill-luka-loop` — Pha Dịch Markdown)
+# Bộ Quy tắc Chuyên Dịch Thuật Trung–Việt Học Thuật (`cjk-skill-luka-loop` — Pha Dịch Markdown)
 
-> Tài liệu chuyên trách **Dịch thuật thuần ngữ nghĩa** cho Bước 1 & Bước 2 của skill [`cn-skill-luka-loop`](./SKILL.md), sinh tệp trung gian `work/translated.md`. *(Quy chuẩn thiết kế & HTML/CSS nằm riêng trong [`si_layout.md`](./si_layout.md) và chỉ nạp ở Bước 3.)*
+> Tài liệu chuyên trách **Dịch thuật thuần ngữ nghĩa** cho Bước 1 & Bước 2 của skill [`cjk-skill-luka-loop`](./SKILL.md), sinh tệp trung gian `work/translated.md`. *(Quy chuẩn thiết kế & HTML/CSS nằm riêng trong [`si_layout.md`](./si_layout.md) và chỉ nạp ở Bước 3.)*
 
 ---
 

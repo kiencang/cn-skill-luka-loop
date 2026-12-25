@@ -1,5 +1,5 @@
-# Publishes each release and attaches cn-skill-luka-loop.zip (plus hashes.sha256, its SHA-256 checksum) to it, so that
-#   https://github.com/kiencang/cn-skill-luka-loop/releases/latest/download/cn-skill-luka-loop.zip
+# Publishes each release and attaches cjk-skill-luka-loop.zip (plus hashes.sha256, its SHA-256 checksum) to it, so that
+#   https://github.com/kiencang/cjk-skill-luka-loop/releases/latest/download/cjk-skill-luka-loop.zip
 # always serves the skill as of the latest release (not the tip of main).
 # Pushing a version tag (e.g. 1.0.9) is enough: if the tag has no GitHub Release yet, this
 # workflow creates one, using the tag's CHANGELOG.md section as the release notes.
@@ -152,31 +152,31 @@ jobs:
           cat notes.md
           gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md
 
-      - name: Build cn-skill-luka-loop.zip and its SHA-256 checksum
+      - name: Build cjk-skill-luka-loop.zip and its SHA-256 checksum
         env:
           TAG: ${{ needs.verify.outputs.tag }}
         run: |
           # The tag's own bundler builds its zip (an older tag without one gets a plain `git archive`).
           if git cat-file -e "refs/tags/$TAG:dev/bundle_scripts.py" 2>/dev/null; then
             git show "refs/tags/$TAG:dev/bundle_scripts.py" > "$RUNNER_TEMP/bundle_scripts.py"
-            python3 -B "$RUNNER_TEMP/bundle_scripts.py" zip --repo . --ref "refs/tags/$TAG" --out cn-skill-luka-loop.zip
-            unzip -l cn-skill-luka-loop.zip | grep -q "cn-skill-luka-loop/scripts/_luka.py"
-            if unzip -l cn-skill-luka-loop.zip | grep -q "cn-skill-luka-loop/scripts/luka/"; then
+            python3 -B "$RUNNER_TEMP/bundle_scripts.py" zip --repo . --ref "refs/tags/$TAG" --out cjk-skill-luka-loop.zip
+            unzip -l cjk-skill-luka-loop.zip | grep -q "cjk-skill-luka-loop/scripts/_luka.py"
+            if unzip -l cjk-skill-luka-loop.zip | grep -q "cjk-skill-luka-loop/scripts/luka/"; then
               echo "::error::scripts/luka/ was not bundled into scripts/_luka.py"; exit 1
             fi
           else
-            git archive --format=zip --prefix=cn-skill-luka-loop/ -o cn-skill-luka-loop.zip "refs/tags/$TAG"
+            git archive --format=zip --prefix=cjk-skill-luka-loop/ -o cjk-skill-luka-loop.zip "refs/tags/$TAG"
           fi
-          unzip -l cn-skill-luka-loop.zip
-          unzip -l cn-skill-luka-loop.zip | grep -q "cn-skill-luka-loop/SKILL.md"
-          if unzip -l cn-skill-luka-loop.zip | grep -qE "cn-skill-luka-loop/(tests|demo|images|dev|\.github)/"; then
+          unzip -l cjk-skill-luka-loop.zip
+          unzip -l cjk-skill-luka-loop.zip | grep -q "cjk-skill-luka-loop/SKILL.md"
+          if unzip -l cjk-skill-luka-loop.zip | grep -qE "cjk-skill-luka-loop/(tests|demo|images|dev|\.github)/"; then
             echo "::error::Development files leaked into the skill zip"; exit 1
           fi
           # SHA-256 fingerprint next to the zip, in the same "<hash>  <file>" format as Luka-Loop's hashes.sha256
-          sha256sum cn-skill-luka-loop.zip > hashes.sha256
+          sha256sum cjk-skill-luka-loop.zip > hashes.sha256
           cat hashes.sha256
 
       - name: Upload to the release
         env:
           TAG: ${{ needs.verify.outputs.tag }}
-        run: gh release upload "$TAG" cn-skill-luka-loop.zip hashes.sha256 --clobber
+        run: gh release upload "$TAG" cjk-skill-luka-loop.zip hashes.sha256 --clobber
