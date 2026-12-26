@@ -2,6 +2,10 @@
 
 Phiên bản hiện tại của Skill ghi trong tệp [version.txt](./version.txt). Bản phát hành đầy đủ xem tại [GitHub Releases](https://github.com/kiencang/cjk-skill-luka-loop/releases).
 
+## [0.3.6] - 2026-12-26
+- **Nối đúng chú thích cho biểu đồ đóng khung (có tên hình nằm bên trong viền trên/dưới):** khi hai biểu đồ đóng khung đặt cạnh nhau (như `図表Ⅰ-1-2-7` và `図表Ⅰ-1-2-8` trong sách trắng CNTT Nhật Bản), mỗi khung nay giữ đúng chú thích bên trong mình thay vì bỏ trống `caption` hoặc để khung bên trái nhận nhầm chú thích của khung bên phải; nhờ vậy Agent không còn bị đánh lừa đảo vị trí hai hình khi dựng HTML.
+- **Giảm cảnh báo giả ở bước Auto-QA kiểm tra ngoặc CJK (`「」`/`『』`/`《》`):** không còn báo nhầm các tên sản phẩm/mô hình bằng chữ Latin nằm lồng trực tiếp trong tiêu đề bài báo tiếng Nhật/Trung giữ nguyên văn ở chú thích chân trang (như `OpenAI「Operator」を発表`, `案内ロボット「ugo」と生成AI「tsuzumi」`), trong khi vẫn chặn chặt mọi ngoặc CJK bị sót quanh chữ tiếng Việt.
+
 ## [0.3.5] - 2026-12-26
 - **Nâng độ chính xác bộ tách hình trên tài liệu Trung–Nhật–Hàn (cho cả bộ PyMuPDF lẫn bộ dự phòng trên Gemini Task):**
   - **Sửa lỗi lệch khung ảnh ở bộ dự phòng với PDF xuất từ InDesign / có lề xén in ấn (`MediaBox` gốc khác `0`):** hình vẽ vector, bóng nền và vùng cắt nay khớp sát tọa độ với PyMuPDF thay vì bị trượt khung (độ đồng nhất trên sách trắng CNTT Nhật Bản tăng từ 4,1% lên 94,4%, kéo nhóm sách Nhật lên 88,7%).
