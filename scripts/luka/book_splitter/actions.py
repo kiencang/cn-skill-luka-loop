@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 from collections import Counter
 from pathlib import Path
@@ -62,6 +63,7 @@ from .planner import _build_split_plan, _validate_and_normalize_parts
 from .printed_toc import (
     _check_toc_page_coverage,
     _detect_garbled_toc_adjacent_pages,
+    _detect_garbled_toc_pages,
     _detect_printed_toc_pages,
     _extract_bounded_pages_text,
 )
@@ -162,7 +164,9 @@ def inspect_book(
             )
 
         is_scanned, scan_stats = _detect_scanned_pdf(doc)
-        if is_scanned:
+        raw_toc = doc.get_toc(simple=True) or []
+        toc_ok, norm_toc, primary_lvl = _validate_embedded_toc(raw_toc, total_pages)
+        if is_scanned and not toc_ok:
             return _inspect_scanned_book(target_pdf, total_pages, scan_stats, plan_out_path)
 
         page_label_hints = _extract_page_label_hints(doc)
@@ -192,12 +196,11 @@ def inspect_book(
             _print_book_json("BOOK INSPECT", payload)
             return payload
 
-        # Tier 0: Native PDF Bookmarks / Outlines
-        raw_toc = doc.get_toc(simple=True) or []
-        toc_ok, norm_toc, primary_lvl = _validate_embedded_toc(raw_toc, total_pages)
+        # Tier 0: Native PDF Bookmarks / Outlines (also usable on scanned books with real chapter bookmarks)
         if toc_ok:
             primaries, subs = _extract_primary_and_subs(norm_toc, primary_lvl)
-            primaries = _snap_off_by_one_bookmarks(doc, primaries, subs, total_pages)
+            if not is_scanned:
+                primaries = _snap_off_by_one_bookmarks(doc, primaries, subs, total_pages)
             # Emit compact primary-level bookmarks (plus parent Part level when primary_lvl > 1)
             # while still retaining `subs` internally for >100p chapter auto-subdivision.
             display_toc = [e for e in norm_toc if e["level"] <= primary_lvl]
@@ -214,21 +217,34 @@ def inspect_book(
             if len(display_toc) > MAX_BOOKMARK_ITEMS:
                 toc_truncated = True
 
-            # Only run heading scan if any chapter exceeds max_chapter_pages without adequate subsections
+            # Only run heading scan on born-digital PDFs when a >max_chapter_pages chapter lacks usable subsections
             need_heading_scan = False
-            for i, ch in enumerate(primaries):
-                s_p = ch["pdf_page"]
-                e_p = (primaries[i + 1]["pdf_page"] - 1) if i + 1 < len(primaries) else total_pages
-                if (e_p - s_p + 1) > max_chapter_pages:
-                    sub_ps = sorted({int(s["pdf_page"]) for s in subs if s_p < int(s["pdf_page"]) <= e_p})
-                    if not sub_ps:
-                        need_heading_scan = True
-                        break
-                    # Also scan headings when sparse subsections leave a >max_chapter_pages gap
-                    pts = [s_p, *sub_ps, e_p + 1]
-                    if any((b - a) > max_chapter_pages for a, b in zip(pts, pts[1:])):
-                        need_heading_scan = True
-                        break
+            if not is_scanned:
+                sub_win = max(10, int(max_chapter_pages * 0.35))
+                for i, ch in enumerate(primaries):
+                    s_p = ch["pdf_page"]
+                    e_p = (primaries[i + 1]["pdf_page"] - 1) if i + 1 < len(primaries) else total_pages
+                    span = e_p - s_p + 1
+                    if span > max_chapter_pages:
+                        sub_ps = sorted({int(s["pdf_page"]) for s in subs if s_p < int(s["pdf_page"]) <= e_p})
+                        if not sub_ps:
+                            need_heading_scan = True
+                            break
+                        pts = [s_p, *sub_ps, e_p + 1]
+                        if any((b - a) > max_chapter_pages for a, b in zip(pts, pts[1:])):
+                            need_heading_scan = True
+                            break
+                        # Also scan headings when subsections cluster near chapter edges and miss the split targets
+                        n_parts = math.ceil(span / float(max_chapter_pages))
+                        for j in range(1, n_parts):
+                            target = s_p + round(span * j / float(n_parts))
+                            lo = max(s_p + 5, target - sub_win)
+                            hi = min(e_p - 5, target + sub_win)
+                            if not any(lo <= sp <= hi for sp in sub_ps):
+                                need_heading_scan = True
+                                break
+                        if need_heading_scan:
+                            break
             feats, body_sz = _extract_book_page_features(doc) if need_heading_scan else (None, 10.0)
             suggested_plan = _build_split_plan(
                 total_pages,
@@ -238,7 +254,7 @@ def inspect_book(
                 features=feats,
                 body_size=body_sz,
                 page_label_hints=page_label_hints,
-                doc=doc,
+                doc=None if is_scanned else doc,
             )
 
             payload = {
@@ -270,8 +286,9 @@ def inspect_book(
                     payload["suggested_plan_truncated"] = True
                     stdout_payload["suggested_plan_truncated"] = True
                     stdout_payload["suggested_plan"] = compact_plan
+            tier0_tag = "Tier 0 bookmarks, scanned PDF" if is_scanned else "Tier 0 bookmarks"
             print(
-                f"Inspected book (Tier 0 bookmarks) -> {target_pdf.name} "
+                f"Inspected book ({tier0_tag}) -> {target_pdf.name} "
                 f"({total_pages} pages, {len(suggested_plan)} planned parts)"
             )
             _print_book_json("BOOK INSPECT", stdout_payload)
@@ -280,6 +297,7 @@ def inspect_book(
         # Tier 1: Auto-locate printed Table of Contents in first 60 pages
         detected_toc_pages = _detect_printed_toc_pages(doc)
         if detected_toc_pages:
+            garbled_toc = _detect_garbled_toc_pages(doc, detected_toc_pages)
             garbled_adj = _detect_garbled_toc_adjacent_pages(doc, detected_toc_pages)
             toc_cov_warn = _check_toc_page_coverage(doc, detected_toc_pages, total_pages)
             pages_text, truncated = _extract_bounded_pages_text(
@@ -296,13 +314,16 @@ def inspect_book(
                 "toc_pages_truncated": truncated,
                 "toc_pages_text": pages_text,
             }
+            if garbled_toc:
+                payload["garbled_toc_pages"] = garbled_toc
             if garbled_adj:
                 payload["garbled_toc_adjacent_pages"] = garbled_adj
             if toc_cov_warn is not None:
                 payload["toc_coverage_warning"] = toc_cov_warn
+            garbled_note = f" [WARNING: garbled CMap on TOC pages {garbled_toc} — render to read visually]" if garbled_toc else ""
             print(
                 f"Inspected book (Tier 1 printed TOC) -> {target_pdf.name} "
-                f"({total_pages} pages, TOC pages {payload['toc_pages'][0]}-{payload['toc_pages'][-1]})"
+                f"({total_pages} pages, TOC pages {payload['toc_pages'][0]}-{payload['toc_pages'][-1]}){garbled_note}"
             )
             _print_book_json("BOOK INSPECT", payload)
             return payload

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from typing import Any
 
 from cjk_text import CJK_FILENAME_RX
@@ -738,7 +739,12 @@ def _score_row_subset(rows: list[dict[str, Any]], median_sz: float) -> tuple[flo
     if len(effective_ints) >= 3:
         inc_ratio = inc_pairs / float(len(effective_ints) - 1)
         if inc_ratio >= 0.55:
-            score += 4.5
+            # A tiny headless, undotted table (<=5 rows, e.g. a 4-row pricing table) should not self-seed Tier 1,
+            # though it can still serve as a continuation page of a multi-page TOC.
+            if not has_heading and dotted_lines < 2 and not use_leading and not use_goto and effective_lines < 6:
+                score += 1.0
+            else:
+                score += 4.5
         elif (
             not has_heading
             and dotted_lines < 2
@@ -752,6 +758,15 @@ def _score_row_subset(rows: list[dict[str, Any]], median_sz: float) -> tuple[flo
             score -= 4.0
     if is_non_toc_list:
         score = min(score - 25.0, -5.0)
+    if (
+        not has_heading
+        and dotted_lines < 2
+        and not use_leading
+        and not use_goto
+        and effective_lines <= 5
+        and long_prose_lines >= 3
+    ):
+        score = min(score - 12.0, 0.0)
     if (
         has_stop_prose_head
         and long_prose_lines >= 4
@@ -951,12 +966,122 @@ def _detect_printed_toc_pages(doc: Any) -> list[int]:
     return best_run[:MAX_TOC_PAGES_OUT]
 
 
-def _detect_garbled_toc_adjacent_pages(doc: Any, toc_pages: list[int]) -> list[int]:
-    """Detect pages immediately adjacent to detected TOC pages whose text has broken ToUnicode CMap encoding.
+_BENIGN_SCRIPT_PREFIXES: frozenset[str] = frozenset(
+    {
+        "LATIN",
+        "GREEK",
+        "COMBINING",
+        "MODIFIER",
+        "MATHEMATICAL",
+        "FULLWIDTH",
+        "HALFWIDTH",
+        "CJK",
+        "KANGXI",
+        "IDEOGRAPHIC",
+        "HIRAGANA",
+        "KATAKANA",
+        "HANGUL",
+        "CIRCLED",
+        "DINGBAT",
+        "SUPERSCRIPT",
+        "SUBSCRIPT",
+        "VULGAR",
+        "ROMAN",
+        "BLACK",
+        "WHITE",
+        "HEAVY",
+        "LIGHT",
+        "BOX",
+        "BLOCK",
+        "GEOMETRIC",
+        "MISCELLANEOUS",
+        "PRESENTATION",
+        "SMALL",
+        "MULTIPLICATION",
+        "DIVISION",
+        "MIDDLE",
+        "DEGREE",
+        "PLUS-MINUS",
+        "MICRO",
+        "SECTION",
+        "COPYRIGHT",
+        "REGISTERED",
+        "LEFT-POINTING",
+        "RIGHT-POINTING",
+        "INVERTED",
+        "CURRENCY",
+        "POUND",
+        "YEN",
+        "CENT",
+    }
+)
 
-    Flags pages with >=40 non-whitespace characters where >=30% are ASCII control bytes (0x01..0x1f excluding
-    tab/LF/CR) or Unicode replacement chars (`\\ufffd`), signaling that the AI Agent should inspect them visually.
+
+def _is_garbled_cmap_text(raw: str) -> bool:
+    """Return True when extracted page text shows broken ToUnicode CMap encoding.
+
+    Detects two classic failure modes:
+    1. >=30% ASCII control bytes (0x01..0x1f excluding tab/LF/CR) or `\\ufffd` (ignoring dot-leader runs on readable pages).
+    2. Mixed-script garbage where a corrupt CJK font maps glyphs across >=5 unrelated non-Latin/non-CJK/non-Greek
+       Unicode scripts (e.g. Arabic + Ethiopic + Gurmukhi + Myanmar + Cyrillic interleaved on one page, >=15 chars & >=8%).
     """
+    if not raw:
+        return False
+    check_text = raw
+    if (
+        ("\ufffd" in raw or "\x1e" in raw or "\x1f" in raw or "\x08" in raw)
+        and (len(re.findall(r"[A-Za-zÀ-ỹ]{3,}", raw)) >= 15 or len(CJK_FILENAME_RX.findall(raw)) >= 25)
+    ):
+        check_text = re.sub(r"(?:\ufffd|[\x08\x1e\x1f]){6,}", "", raw)
+    non_ws = [ch for ch in check_text if ch not in (" ", "\t", "\n", "\r", "\u00a0")]
+    n_non_ws = len(non_ws)
+    if n_non_ws < 40:
+        return False
+    bad = sum(1 for ch in non_ws if (ord(ch) < 0x20) or ch == "\ufffd")
+    if (bad / float(n_non_ws)) >= 0.30:
+        return True
+
+    exotic_scripts: set[str] = set()
+    exotic_chars = 0
+    for ch in non_ws:
+        cp = ord(ch)
+        if (
+            cp < 0x80
+            or (0x4E00 <= cp <= 0x9FFF)
+            or (0x3400 <= cp <= 0x4DBF)
+            or (0x2E80 <= cp <= 0x30FF)
+            or (0xAC00 <= cp <= 0xD7AF)
+            or (0xFF00 <= cp <= 0xFFEF)
+            or (0x2000 <= cp <= 0x2BFF)
+        ):
+            continue
+        name = unicodedata.name(ch, "")
+        if not name:
+            exotic_scripts.add("UNNAMED")
+            exotic_chars += 1
+            continue
+        first = name.split()[0]
+        if first in _BENIGN_SCRIPT_PREFIXES:
+            continue
+        exotic_scripts.add(first)
+        exotic_chars += 1
+    return len(exotic_scripts) >= 5 and exotic_chars >= 15 and (exotic_chars / float(n_non_ws)) >= 0.08
+
+
+def _detect_garbled_toc_pages(doc: Any, toc_pages: list[int]) -> list[int]:
+    """Detect pages inside `toc_pages` whose extracted text has broken ToUnicode CMap encoding."""
+    if not toc_pages:
+        return []
+    total = len(doc)
+    return [
+        p
+        for p in toc_pages
+        if 1 <= p <= total and _is_garbled_cmap_text(doc[p - 1].get_text("text") or "")
+    ]
+
+
+def _detect_garbled_toc_adjacent_pages(doc: Any, toc_pages: list[int]) -> list[int]:
+    """Detect pages immediately adjacent to detected TOC pages whose text has broken ToUnicode CMap encoding."""
     if not toc_pages:
         return []
     total = len(doc)
@@ -968,20 +1093,7 @@ def _detect_garbled_toc_adjacent_pages(doc: Any, toc_pages: list[int]) -> list[i
     for p in candidates:
         if p in toc_set or p < 1 or p > total:
             continue
-        raw = doc[p - 1].get_text("text") or ""
-        # Ignore InDesign/HWP `\ufffd` or control-byte (`\x1e`/`\x1f`/`\x08`) dot-leader runs when the page
-        # already contains substantial readable Latin or CJK text, while still catching true broken ToUnicode CMaps.
-        check_text = raw
-        if (
-            ("\ufffd" in raw or "\x1e" in raw or "\x1f" in raw or "\x08" in raw)
-            and (len(re.findall(r"[A-Za-zÀ-ỹ]{3,}", raw)) >= 15 or len(CJK_FILENAME_RX.findall(raw)) >= 25)
-        ):
-            check_text = re.sub(r"(?:\ufffd|[\x08\x1e\x1f]){6,}", "", raw)
-        non_ws = [ch for ch in check_text if ch not in (" ", "\t", "\n", "\r", "\u00a0")]
-        if len(non_ws) < 40:
-            continue
-        bad = sum(1 for ch in non_ws if (ord(ch) < 0x20) or ch == "\ufffd")
-        if (bad / float(len(non_ws))) >= 0.30:
+        if _is_garbled_cmap_text(doc[p - 1].get_text("text") or ""):
             garbled.append(p)
     # Also flag an image-only / nearly-empty page immediately BEFORE a TOC run whose first page starts mid-book
     # (e.g. printed page >= 50 on p.first_p, meaning page first_p-1 is likely an un-OCR'd raster TOC page).

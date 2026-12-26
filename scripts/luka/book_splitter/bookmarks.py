@@ -15,11 +15,13 @@ from .constants import (
     _BARE_APPENDIX_TITLE_RE,
     _BARE_SPLIT_CHAPTER_LABEL_RE,
     _BARE_WRAPPER_BACK_RE,
+    _BOOKMARK_FIG_TAB_BOX_RE,
     _CHAPTER_END_SECTION_RE,
     _EXPLICIT_APPENDIX_CHILD_RE,
     _EXPLICIT_CHAPTER_OR_PART_RE,
     _FILENAME_BOOKMARK_RE,
     _FRONT_MATTER_RE,
+    _PAGE_ONLY_BOOKMARK_RE,
     _PART_LABEL_RE,
     _SECTION_LABEL_RE,
     _STOPWORDS,
@@ -789,6 +791,97 @@ def _snap_off_by_one_bookmarks(
     return [e for e in out if not e.get("_drop_phantom")]
 
 
+_TOC_ECHO_TAIL_NUM_RE = re.compile(r"\s+\d{1,4}\s*$")
+
+
+def _strip_leaf_fig_tab_bookmarks(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Drop leaf figure/table/box caption bookmarks mixed into levels that also have >=3 real chapter entries."""
+    n = len(entries)
+    if n < 5:
+        return entries
+    fig_counts: Counter[int] = Counter()
+    real_counts: Counter[int] = Counter()
+    is_leaf_fig: list[bool] = [False] * n
+    for i, e in enumerate(entries):
+        lvl = int(e.get("level", 1))
+        has_child = (i + 1 < n) and (int(entries[i + 1].get("level", 1)) > lvl)
+        if not has_child and _BOOKMARK_FIG_TAB_BOX_RE.match(e["title"]):
+            is_leaf_fig[i] = True
+            fig_counts[lvl] += 1
+        else:
+            real_counts[lvl] += 1
+    drop_levels = {lvl for lvl, fc in fig_counts.items() if fc >= 2 and real_counts[lvl] >= 3}
+    if not drop_levels:
+        return entries
+    return [e for i, e in enumerate(entries) if not (is_leaf_fig[i] and int(e.get("level", 1)) in drop_levels)]
+
+
+def _strip_toc_echo_bookmarks(entries: list[dict[str, Any]], total_pages: int) -> list[dict[str, Any]]:
+    """Drop front-of-book phantom bookmarks exported from printed TOC lines (`Part 1 ... 1 -> p.5`) that repeat real chapters later."""
+    if len(entries) < 6 or total_pages < 20:
+        return entries
+    min_lvl = min(int(e.get("level", 1)) for e in entries)
+    front_cap = min(30, max(15, int(total_pages * 0.15)))
+
+    # Map normalized title -> max pdf_page ONLY for entries that do NOT carry a trailing printed page number
+    # (so genuine numbered sequences like `Chapter 1`..`Chapter 130` can never match each other as TOC echoes).
+    max_page_by_key: dict[str, int] = {}
+    for e in entries:
+        if _TOC_ECHO_TAIL_NUM_RE.search(e["title"]):
+            continue
+        key = _normalize_text(e["title"], strip_accents=True)
+        if len(key) >= 4:
+            p = int(e["pdf_page"])
+            if p > max_page_by_key.get(key, 0):
+                max_page_by_key[key] = p
+
+    # Identify min_lvl entries in front_cap whose title ends with a printed page number AND repeats later in body.
+    echo_root_idxs: set[int] = set()
+    max_echo_page = 0
+    for i, e in enumerate(entries):
+        if int(e.get("level", 1)) != min_lvl:
+            continue
+        p = int(e["pdf_page"])
+        if p > front_cap:
+            break
+        if not _TOC_ECHO_TAIL_NUM_RE.search(e["title"]):
+            continue
+        base_t = _TOC_ECHO_TAIL_NUM_RE.sub("", e["title"]).strip()
+        key = _normalize_text(base_t, strip_accents=True)
+        if len(key) >= 4 and max_page_by_key.get(key, 0) > p + 2:
+            echo_root_idxs.add(i)
+            if p > max_echo_page:
+                max_echo_page = p
+
+    if len(echo_root_idxs) < 3:
+        return entries
+
+    # Also include sibling min_lvl entries sitting on the same front TOC page span (`<= max_echo_page`)
+    # that carry the same trailing printed-page pattern (e.g. Part 1 whose real body bookmark had page=-1).
+    for i, e in enumerate(entries):
+        if int(e.get("level", 1)) != min_lvl:
+            continue
+        p = int(e["pdf_page"])
+        if p > max_echo_page:
+            break
+        if _TOC_ECHO_TAIL_NUM_RE.search(e["title"]):
+            echo_root_idxs.add(i)
+
+    # Drop each phantom TOC-echo root and its direct subtree (all anchored on front TOC pages).
+    kept: list[dict[str, Any]] = []
+    i = 0
+    n = len(entries)
+    while i < n:
+        if i in echo_root_idxs:
+            i += 1
+            while i < n and int(entries[i].get("level", 1)) > min_lvl and int(entries[i]["pdf_page"]) <= front_cap:
+                i += 1
+            continue
+        kept.append(entries[i])
+        i += 1
+    return kept if len(kept) >= 2 else entries
+
+
 def _validate_embedded_toc(raw_toc: list[list[Any]], total_pages: int) -> tuple[bool, list[dict[str, Any]], int]:
     """Validate `doc.get_toc()` and return `(is_valid, normalized_entries, recommended_split_level)`."""
     if not raw_toc or total_pages <= 0:
@@ -852,6 +945,9 @@ def _validate_embedded_toc(raw_toc: list[list[Any]], total_pages: int) -> tuple[
         cleaned.append(entry)
         idx_rc += 1
 
+    cleaned = _strip_leaf_fig_tab_bookmarks(cleaned)
+    cleaned = _strip_toc_echo_bookmarks(cleaned, total_pages)
+
     if len(cleaned) < 2:
         return False, [], 1
 
@@ -866,6 +962,12 @@ def _validate_embedded_toc(raw_toc: list[list[Any]], total_pages: int) -> tuple[
         primaries = cleaned
         subs = []
         primary_lvl = min(e["level"] for e in cleaned)
+
+    # Reject outlines made almost entirely of bare per-page numbers (`1`, `2`, `163`, `Page 4`) with no chapter titles.
+    if len(primaries) >= 5:
+        page_only_cnt = sum(1 for e in primaries if _PAGE_ONLY_BOOKMARK_RE.match(str(e.get("title") or "").strip()))
+        if (page_only_cnt / float(len(primaries))) >= 0.70:
+            return False, [], 1
 
     non_decreasing = sum(
         1 for i in range(len(primaries) - 1) if primaries[i + 1]["pdf_page"] >= primaries[i]["pdf_page"]

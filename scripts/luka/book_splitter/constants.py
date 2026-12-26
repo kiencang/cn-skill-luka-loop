@@ -20,7 +20,9 @@ _ZH_PART = rf"(?:第\s*{_ZH_NUM}\s*(?:篇|编|編|部分|部|卷)|제\s*{_KO_NUM
 _ZH_APPENDIX = r"(?:附\s*[录錄]|付\s*録|부\s*록|별\s*첨)"
 _ZH_TOC = r"(?:(?:(?:[总總]|本\s*編)\s*)?目\s*[录錄次]|も\s*く\s*じ|(?:총\s*)?목\s*차|차\s*례)"
 _ZH_PREFACE = (
-    r"(?:(?:《[^》]{1,40}》\s*)?(?:[总總]\s*|自\s*|代\s*|再版\s*|丛书\s*|叢書\s*|译者\s*|譯者\s*)?"
+    r"(?:(?:《[^》]{1,40}》\s*)?(?:[总總]\s*|自\s*|代\s*|再版\s*|新版\s*|修[订訂]版\s*|丛书\s*|叢書\s*|"
+    r"出版\s*|推[荐薦]\s*|作者\s*|[编編]者\s*|主[编編]\s*|译者\s*|譯者\s*|"
+    r"院[长長]\s*|局[长長]\s*|署[长長]\s*|部[长長]\s*|校[长長]\s*|主任\s*)?"
     r"(?:前\s*言|序\s*言|序\s*文|序(?=\s*[一二三四五六七八九十0-9]?\s*$))"
     r"|(?:はじめに|まえがき|はしがき|서\s*문|머\s*리\s*말|발\s*간\s*사|추\s*천\s*사|프\s*롤\s*로\s*그|들\s*어\s*가\s*며)"
     r"(?=$|[\s:：(\[（\-–—]))"
@@ -31,7 +33,8 @@ _ZH_REFERENCES = (
 )
 _ZH_BACK = (
     rf"{_ZH_APPENDIX}|{_ZH_REFERENCES}\s*$|索\s*引|(?:[图圖図]\s*(?:表\s*)?|表\s*)索\s*引|[后後]\s*[记記]|致\s*[谢謝]|[谢謝]\s*[辞辭]|鸣\s*谢|鳴\s*謝|"
-    r"术语表|術語表|名词解释|名詞解釋|名词索引|名詞索引|附\s*[表图圖]\s*$|作者简介|作者簡介|参考答案|參考答案|习题解答|習題解答|"
+    r"术语表|術語表|名词解释|名詞解釋|名词索引|名詞索引|附\s*[表图圖](?=$|[\s:：(\[（\-–—])|作者简介|作者簡介|参考答案|參考答案|习题解答|習題解答|"
+    r"版\s*[权權]\s*[页頁]\s*$|封\s*底\s*$|"
     r"(?:おわりに|あとがき|謝\s*辞|用\s*語\s*(?:集|解説|の説明|一覧)|補\s*遺|解\s*答\s*例?|演習問題の解答|"
     r"付\s*属\s*(?:統\s*計\s*)?(?:資\s*料|図\s*表)|附\s*属\s*(?:統\s*計\s*)?資\s*料|資\s*料\s*編|"
     r"찾\s*아\s*보\s*기|용\s*어\s*(?:집|해설|정리)|해\s*답|정\s*답|"
@@ -196,6 +199,18 @@ _AUX_BOOKMARK_CONTAINER_RE = re.compile(
     r"tables\s+and\s+figures|figures\s+and\s+tables)$",
     re.IGNORECASE,
 )
+# Leaf figure/table/box caption bookmarks mixed into L1 outlines (e.g. Word exports of World Bank / MOJ reports).
+_BOOKMARK_FIG_TAB_BOX_RE = re.compile(
+    _LIST_OF_FIG_TAB_ROW_RE.pattern
+    + r"|^\s*+(?:专栏|專欄|コラム|칼럼|글상자|box)\s*+[\-－–—−]?\s*+"
+    + r"(?:[0-9０-９]{1,3}(?:[.\-－][0-9０-９]{1,3})?|[一二三四五六七八九十]{1,3})(?=$|[\s.:：\-－)）])",
+    re.IGNORECASE,
+)
+# Bare per-page numeric bookmarks (e.g. `1`, `2`, `163`, `Page 4`, `第5页`) that carry no chapter structure.
+_PAGE_ONLY_BOOKMARK_RE = re.compile(
+    r"^(?:(?:page|p\.?|trang)\s*+\d{1,5}|\d{1,5}|第\s*+\d{1,5}\s*+[页頁])$",
+    re.IGNORECASE,
+)
 _BARE_SPLIT_CHAPTER_LABEL_RE = re.compile(
     rf"^(?:chapter|ch\.|chương|chuong|appendix|annex)\s+(?:\d+|[A-Z]|[ivxlcdm]+|{_WORD_NUM_PAT})\.?\s*$|"
     rf"^(?:{_ZH_CHAPTER}|{_ZH_APPENDIX}\s*{_ZH_NUM}?)\s*$",
@@ -236,6 +251,8 @@ _BACK_MATTER_RE = re.compile(
     r"(?:photo|image|figure|illustration)\s+credits|versioning\s+history|links\s+for\s+print(?:\s+edition)?|"
     r"phụ\s+lục|tài\s+liệu\s+tham\s+khảo|chỉ\s+mục|thuật\s+ngữ)\b|"
     r"^\d+[.:]?\s+(?:references|bibliography|glossary|index)\s*$|"
+    r"^\d+[.:、]?\s*(?:附录|附錄|附表|参考文献|參考文獻|索引|付録|부록|참고문헌|색인)(?=$|[\s:：(\[（\-–—])|"
+    r"^第\s*[0-9０-９一二三四五六七八九十]+\s*章\s*(?:附录|附錄)\s*$|"
     rf"^(?:{_ZH_BACK})",
     re.IGNORECASE,
 )
@@ -296,6 +313,7 @@ _FRONT_MATTER_RE = re.compile(
     r"commissioners?(?:\s+votes|\s+staff\s+list)?|"
     r"bìa|mục\s+lục|lời\s+nói\s+đầu|lời\s+tựa|lời\s+cảm\s+ơn)\b|"
     rf"^(?:{_ZH_PREFACE}|{_ZH_TOC}|封\s*面|封\s*底|扉\s*[页頁]|版\s*[权權]|出版[说說]明|[编編]写[说說]明|編寫說明|[编編]者的[话話]|"
+    r"推[荐薦][语語]|[编編]者按|"
     r"凡\s*例|[内內]容提要|[内內]容[简簡]介|摘\s*要|中文摘要|英文摘要|[关關][键鍵][词詞]|致\s*[谢謝]|誌\s*謝|[谢謝]\s*[辞辭]|"
     r"[编編]委[会會]|口試委員(?:會)?審定書|[图圖図]\s*(?:表\s*)?目\s*[录錄次]|表\s*目\s*[录錄次]|插[图圖]目[录錄]|[缩縮]略[语語]|符[号號][说說]明|"
     r"(?:表\s*紙|見返し|扉|緒\s*言|発刊によせて|前\s*文|要\s*旨|概\s*要|謝\s*辞|エグゼクティブ\s*[・･]?\s*サマリー|"
@@ -518,17 +536,23 @@ def _parse_printed_page(val: Any) -> tuple[int | None, str]:
     return None, s.lower()
 
 
+_ROLE_QUOTE_ONLY_PAIRS: frozenset[str] = frozenset({"《", "「", "『"})
+
+
 def _strip_role_ornaments(text: str) -> str:
-    """Strip decorative bullets/bars and leading/enclosing brackets (`[부록]`, `❙참고문헌❙`, `▪부록`) for role matching."""
+    """Strip decorative bullets/bars and leading/enclosing brackets (`[부록]`, `❙참고문헌❙`, `▪부록`) for role matching.
+
+    Preserves leading book-title quotes (`《...》总前言`, `「...」說明`) unless the pair wraps the entire string.
+    """
     s = (text or "").lstrip(_ROLE_ORNAMENT_LSTRIP).rstrip(_ROLE_ORNAMENT_RSTRIP)
     for op, cl in _ROLE_BRACKET_PAIRS:
         if s.startswith(op):
             close_idx = s.find(cl, 1)
             if close_idx == len(s) - 1:
                 s = s[1:-1].strip()
-            elif close_idx > 1:
+            elif close_idx > 1 and op not in _ROLE_QUOTE_ONLY_PAIRS:
                 s = f"{s[1:close_idx].strip()} {s[close_idx + 1 :].strip()}".strip()
-            else:
+            elif close_idx < 0 and op not in _ROLE_QUOTE_ONLY_PAIRS:
                 s = s[1:].strip()
             break
     return s

@@ -1080,5 +1080,240 @@ class TestCjkLanguageDetection(BookSplitterTestBase):
         self.assertEqual(manifest_scan["detected_language"], "unknown")
 
 
+class TestChineseBookSplitImprovements(BookSplitterTestBase):
+    def test_chinese_front_back_roles_and_book_title_quote_preservation(self) -> None:
+        # Book-title quotes (`《...》`, `「...」`) at the start of a longer title must stay intact,
+        # while full-string wrappers (`《요약》`) and bracketed prefixes (`[부록] ...`) are still stripped.
+        self.assertEqual(C._strip_role_ornaments("《天池伤科医学丛书》总前言"), "《天池伤科医学丛书》总前言")
+        self.assertEqual(C._strip_role_ornaments("「金融健全參考指標」編製說明"), "「金融健全參考指標」編製說明")
+        self.assertEqual(C._strip_role_ornaments("《요약》"), "요약")
+        self.assertEqual(C._strip_role_ornaments("[부록] 주요 통계"), "부록 주요 통계")
+
+        for text in ("《天池伤科医学丛书》总前言", "《国医大师临床研究》丛书序", "推荐语", "院長序", "局長序言", "編者按"):
+            self.assertTrue(C._FRONT_MATTER_RE.match(C._strip_role_ornaments(text)), text)
+
+        for text in ("6 附錄", "6. 附录", "第 16 章 附录", "附表：金融健全參考指標", "版權頁", "封底"):
+            self.assertTrue(C._BACK_MATTER_RE.match(C._strip_role_ornaments(text)), text)
+
+    def test_leaf_fig_tab_box_bookmarks_stripped_while_preserving_real_chapters(self) -> None:
+        pdf = self.root / "input" / "zh_wb_fig_bookmarks.pdf"
+        doc = pymupdf.open()
+        prose = "本研究系统分析中国低碳转型与气候适应的宏观经济影响及行业脱碳政策路径。"
+        for _ in range(90):
+            pg = doc.new_page(width=595, height=842)
+            pg.insert_text((60, 100), prose, fontname="china-s", fontsize=10.5)
+        doc.set_toc(
+            [
+                [1, "致谢", 2],
+                [1, "概述", 6],
+                [1, "图0.5 脱碳对分配的影响", 10],
+                [1, "表0.3 短期优先政策", 14],
+                [1, "1. 报告简介", 18],
+                [1, "图10 不同省份的转型风险", 24],
+                [1, "2. 气候挑战框架", 28],
+                [1, "专栏1. 加速脱碳情景", 34],
+                [1, "图12 气候政策组合", 38],
+                [1, "3. 脱碳政策路径", 44],
+                [1, "表5 基于自然的解决方案", 56],
+                [1, "4. 气候适应路径", 64],
+                [1, "专栏7. 全球气候政策行动", 70],
+                [1, "附录：宏观经济模拟结果", 76],
+                [1, "参考文献", 84],
+            ]
+        )
+        doc.save(str(pdf))
+        doc.close()
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            info = bs.inspect_book(pdf, repo_root=self.root)
+        self.assertEqual(info["tier"], "tier0_bookmarks")
+        plan = info["suggested_plan"]
+        titles = [p["title"] for p in plan]
+        self.assertFalse(any(t.startswith(("图", "表", "专栏")) for t in titles), titles)
+        self.assertEqual(plan[0]["role"], "front_matter")
+        self.assertEqual([p["role"] for p in plan[-2:]], ["back_matter", "back_matter"])
+        self.assertEqual(len([p for p in plan if p["role"] == "chapter"]), 5, plan)
+
+    def test_phantom_toc_echo_bookmarks_stripped_without_affecting_numbered_chapters(self) -> None:
+        pdf = self.root / "input" / "zh_moj_toc_echo.pdf"
+        doc = pymupdf.open()
+        prose = "本報告分析年度犯罪狀況與長期趨勢，並提出刑事政策與司法革新建議。"
+        for _ in range(100):
+            pg = doc.new_page(width=595, height=842)
+            pg.insert_text((60, 100), prose, fontname="china-t", fontsize=10.5)
+        doc.set_toc(
+            [
+                # Phantom bookmarks exported from printed TOC pages 5..8 (carrying trailing page numbers)
+                [1, "第一篇 犯罪趨勢分析 1", 5],
+                [2, "第一章 刑案概況 2", 5],
+                [1, "第二篇 犯罪之處理 20", 6],
+                [2, "第一章 偵查程序 21", 6],
+                [1, "第三篇 少年事件處理 45", 7],
+                [1, "第四篇 法務革新 68", 8],
+                [1, "第五篇 結論與建議 85", 8],
+                # Real body bookmarks (no trailing printed page numbers)
+                [1, "第一章 刑案概況", 15],
+                [1, "第二篇 犯罪之處理", 32],
+                [1, "第三篇 少年事件處理", 55],
+                [1, "第四篇 法務革新", 75],
+                [1, "第五篇 結論與建議", 90],
+            ]
+        )
+        doc.save(str(pdf))
+        doc.close()
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            info = bs.inspect_book(pdf, repo_root=self.root)
+        self.assertEqual(info["tier"], "tier0_bookmarks")
+        plan = info["suggested_plan"]
+        self.assertEqual((plan[0]["role"], plan[0]["start_page"], plan[0]["end_page"]), ("front_matter", 1, 14), plan)
+        self.assertEqual(plan[1]["start_page"], 15, plan)
+
+        # Genuine sequential `Chapter 1`..`Chapter 12` must NOT be stripped as TOC echoes.
+        pdf2 = self.root / "input" / "numbered_chapters_ok.pdf"
+        doc2 = pymupdf.open()
+        for _ in range(120):
+            pg = doc2.new_page(width=595, height=842)
+            pg.insert_text((60, 100), "Body content for sequential numbered chapter validation.", fontname="helv", fontsize=10.5)
+        doc2.set_toc([[1, f"Chapter {i}", (i - 1) * 10 + 1] for i in range(1, 13)])
+        doc2.save(str(pdf2))
+        doc2.close()
+        with contextlib.redirect_stdout(io.StringIO()):
+            info2 = bs.inspect_book(pdf2, repo_root=self.root)
+        self.assertEqual(len(info2["suggested_plan"]), 12, info2["suggested_plan"])
+
+    def test_tiny_headless_undotted_body_table_rejected_as_printed_toc(self) -> None:
+        pdf = self.root / "input" / "zh_datawhale_pricing_table.pdf"
+        doc = pymupdf.open()
+        prose = (
+            "大型语言模型在实际应用开发中需要结合上下文长度、推理成本与任务复杂度综合选型，"
+            "以下结合开放接口文档对主流模型的计费方式与典型应用场景进行系统对比说明。"
+        )
+        for pno in range(1, 31):
+            pg = doc.new_page(width=595, height=842)
+            if pno == 8:
+                for i in range(5):
+                    pg.insert_text((50, 120 + i * 18), prose, fontname="china-s", fontsize=10.0)
+                for idx, (model, price) in enumerate(
+                    [
+                        ("GPT-3.5-turbo-instruct 4k 指令模型 1.5", "2"),
+                        ("GPT-4 8k 性能更强 30", "60"),
+                        ("GPT-4-32k 32k 性能强长上下文 60", "120"),
+                        ("GPT-4-turbo 128k 性能最强 10", "30"),
+                    ]
+                ):
+                    pg.insert_text((55, 280 + idx * 24), model, fontname="china-s", fontsize=10.0)
+                    pg.insert_text((500, 280 + idx * 24), price, fontname="helv", fontsize=10.0)
+            else:
+                for i in range(12):
+                    pg.insert_text((50, 100 + i * 18), prose, fontname="china-s", fontsize=10.0)
+        doc.save(str(pdf))
+        doc.close()
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            info = bs.inspect_book(pdf, repo_root=self.root)
+        self.assertEqual(info["tier"], "tier2_no_toc_detected")
+        with pymupdf.open(str(pdf)) as check_doc:
+            self.assertEqual(bs.printed_toc._detect_printed_toc_pages(check_doc), [])
+
+    def test_mixed_script_garbled_cmap_detector(self) -> None:
+        # Realistic broken ToUnicode CMap interleaving >=5 unrelated scripts with Han chars (HK Policy pattern)
+        garbled = (
+            "ͦ፽ 頁 Б݁ ڗ֜ 1 ۃԊ 1-2 2 ɓ਷ՇՓ БᖢߧჃ ੶化ط理᜗ӻ 3-11 "
+            "਺֛ 不୅஫࿏一਷兩制方০ 7 ၪ護਷家τ全 7 ໝ實愛਷٫ط港ࡡۆ 7 "
+            "ҁ善地區ط理 7 ቩո法ط 10 ڭღτ全 10 ၪ護กᆎ 10 推動ຫݭ 11"
+        )
+        self.assertTrue(bs.printed_toc._is_garbled_cmap_text(garbled))
+        # Normal Chinese math/science page with Greek letters and Kangxi radicals must NOT trigger garbled CMap
+        benign = (
+            "深度学习模型通过梯度下降最小化损失函数 L(θ) = Σ α_i β_i + Δ_k，"
+            "其中学习率 η 与正则化系数 λ 控制收敛速度，标准差 σ 与圆周率 π 用于正态分布核估计。"
+            "常見部首測試：⼀ ⼆ ⼃ ⼄ ⼅ ⼆ ⼇ ⼈ ⼉ ⼊ ⼋ ⼌ ⼍ ⼎ ⼏。"
+        )
+        self.assertFalse(bs.printed_toc._is_garbled_cmap_text(benign))
+
+    def test_long_chapter_with_clustered_early_subsections_scans_headings(self) -> None:
+        pdf = self.root / "input" / "zh_hkma_clustered_subs.pdf"
+        doc = pymupdf.open()
+        prose = "外匯基金財務報表附註詳細列示各類金融資產負債的會計政策及公平值計量基準。"
+        p1 = doc.new_page(width=595, height=842)
+        p1.insert_text((60, 120), "目錄", fontname="china-t", fontsize=20)
+        for pno in range(2, 31):
+            pg = doc.new_page(width=595, height=842)
+            y = 95.0
+            if pno == 2:
+                pg.insert_text((60, y), "外匯基金", fontname="china-t", fontsize=20)
+                y += 40
+            elif pno == 13:
+                pg.insert_text((60, y), "17 聯營公司及合營公司權益", fontname="china-t", fontsize=16)
+                y += 34
+            elif pno == 25:
+                pg.insert_text((60, y), "附錄及附表", fontname="china-t", fontsize=20)
+                y += 40
+            for i in range(15):
+                pg.insert_text((60, y + i * 18), prose, fontname="china-t", fontsize=10.0)
+        # All 3 subsections cluster in the first 4 pages (p3, p4, p5), leaving p5..24 = 20p <= max_chapter_pages=20?
+        # Here chapter spans p2..24 (23p > max_chapter_pages=15), subs at p3..5 leave 20p gap OR with max=20 subs miss midpoint!
+        doc.set_toc(
+            [
+                [1, "目錄", 1],
+                [1, "外匯基金", 2],
+                [2, "收支帳目", 3],
+                [2, "資產負債表", 4],
+                [2, "財務報表附註", 5],
+                [1, "附錄及附表", 25],
+            ]
+        )
+        doc.save(str(pdf))
+        doc.close()
+
+        # max_chapter_pages=21 -> chapter span=23 (>21), gap 25-5=20 (<=21), yet target=13 has no nearby sub -> scans headings!
+        with contextlib.redirect_stdout(io.StringIO()):
+            info = bs.inspect_book(pdf, max_chapter_pages=21, repo_root=self.root)
+        self.assertEqual(info["tier"], "tier0_bookmarks")
+        ef_parts = [p for p in info["suggested_plan"] if "外匯基金" in p["name"]]
+        self.assertEqual(len(ef_parts), 2, ef_parts)
+        self.assertEqual(ef_parts[1]["start_page"], 13)
+        self.assertEqual(ef_parts[1].get("split_basis"), "heading")
+
+    def test_scanned_pdf_uses_valid_chapter_bookmarks_and_rejects_page_only_bookmarks(self) -> None:
+        # Scanned PDF A: image-only pages WITH real chapter bookmarks -> Tier 0 bookmarks
+        pdf_bm = self.root / "input" / "zh_scan_with_chapter_bm.pdf"
+        doc_a = pymupdf.open()
+        for _ in range(30):
+            doc_a.new_page(width=595, height=842)
+        doc_a.set_toc(
+            [
+                [1, "目录", 2],
+                [1, "一 氧化反应", 5],
+                [1, "二 水化反应", 13],
+                [1, "三 中和反应", 22],
+            ]
+        )
+        doc_a.save(str(pdf_bm))
+        doc_a.close()
+
+        buf_a = io.StringIO()
+        with contextlib.redirect_stdout(buf_a):
+            info_a = bs.inspect_book(pdf_bm, repo_root=self.root)
+        self.assertEqual(info_a["tier"], "tier0_bookmarks")
+        self.assertEqual(info_a["scan_check"]["text_ratio"], 0.0)
+        self.assertIn("Tier 0 bookmarks, scanned PDF", buf_a.getvalue())
+        self.assertEqual([p["start_page"] for p in info_a["suggested_plan"]], [1, 5, 13, 22])
+
+        # Scanned PDF B: image-only pages WITH bare per-page numeric bookmarks (`1`, `2`, ..., `30`) -> scanned_even_split
+        pdf_num = self.root / "input" / "zh_scan_page_num_bm.pdf"
+        doc_b = pymupdf.open()
+        for _ in range(30):
+            doc_b.new_page(width=595, height=842)
+        doc_b.set_toc([[1, str(p), p] for p in range(1, 31)])
+        doc_b.save(str(pdf_num))
+        doc_b.close()
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            info_b = bs.inspect_book(pdf_num, repo_root=self.root)
+        self.assertEqual(info_b["tier"], "scanned_even_split")
+
+
 if __name__ == "__main__":
     unittest.main()
