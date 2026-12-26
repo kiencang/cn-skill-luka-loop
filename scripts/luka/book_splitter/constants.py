@@ -31,10 +31,12 @@ _ZH_REFERENCES = (
 )
 _ZH_BACK = (
     rf"{_ZH_APPENDIX}|{_ZH_REFERENCES}\s*$|索\s*引|(?:[图圖図]\s*(?:表\s*)?|表\s*)索\s*引|[后後]\s*[记記]|致\s*[谢謝]|[谢謝]\s*[辞辭]|鸣\s*谢|鳴\s*謝|"
-    r"术语表|術語表|名词解释|名詞解釋|名词索引|名詞索引|附\s*[表图圖]\s*$|作者简介|作者簡介|"
-    r"(?:おわりに|あとがき|謝\s*辞|用\s*語\s*(?:集|解説)|補\s*遺|찾\s*아\s*보\s*기|용\s*어\s*(?:집|해설|정리)|"
+    r"术语表|術語表|名词解释|名詞解釋|名词索引|名詞索引|附\s*[表图圖]\s*$|作者简介|作者簡介|参考答案|參考答案|习题解答|習題解答|"
+    r"(?:おわりに|あとがき|謝\s*辞|用\s*語\s*(?:集|解説|の説明|一覧)|補\s*遺|解\s*答\s*例?|演習問題の解答|"
+    r"付\s*属\s*(?:統\s*計\s*)?(?:資\s*料|図\s*表)|附\s*属\s*(?:統\s*計\s*)?資\s*料|資\s*料\s*編|"
+    r"찾\s*아\s*보\s*기|용\s*어\s*(?:집|해설|정리)|해\s*답|정\s*답|"
     r"맺\s*음\s*말|에\s*필\s*로\s*그|감사의\s*글|저자\s*소개)(?=$|[\s:：(\[（\-–—])|"
-    r"(?:奥\s*付|付\s*[表図]|색\s*인|판\s*권)\s*$"
+    r"(?:奥\s*付|裏\s*表\s*紙|付\s*[表図]|색\s*인|판\s*권|뒷\s*표\s*지)\s*$"
 )
 
 # Generous hard caps for high reliability while keeping token usage tightly bounded
@@ -82,7 +84,8 @@ MAX_SPEC_JSON_BYTES = 10 * 1024 * 1024  # 10 MB hard cap for --spec files
 
 _TOC_HEADING_RE = re.compile(
     r"(?:^|\b)(?:table\s+of\s+contents?|brief\s+contents?|detailed\s+contents?|contents|mục\s+lục|muc\s+luc)(?:\b|$)|"
-    rf"^\s*+{_ZH_TOC}\s*$",
+    rf"^\s*+{_ZH_TOC}(?:\s|$)|"
+    rf"(?:^|[\s0-9０-９）》」』】\]]){_ZH_TOC}\s*$",
     re.IGNORECASE,
 )
 _TOC_TABLE_HEADER_RE = re.compile(
@@ -96,9 +99,11 @@ _NON_TOC_LIST_RE = re.compile(
     r"examples|algorithms|(?:code\s+)?listings|changes)|"
     r"errata|change\s+log|revision\s+history|document\s+history|record\s+of\s+changes|summary\s+of\s+changes|"
     r"danh\s+mục\s+(?:hình|bảng|từ\s+viết\s+tắt))(?:\b|$)|"
-    r"^\s*+(?:(?:[图圖図表]\s*(?:表\s*)?|插\s*[图圖]\s*|附\s*[图圖表]\s*|付\s*[図表]\s*|写\s*真\s*)目\s*[录錄次]"
-    r"|(?:[图圖図]\s*(?:表\s*)?|表\s*)索\s*引)|"
-    r"^\s*+(?:그\s*림|표|도\s*표|사\s*진)\s*(?:목\s*차|차\s*례)|"
+    r"^\s*+(?:(?:[图圖図表]\s*(?:表\s*)?|插\s*[图圖表]\s*|附\s*[图圖表]\s*|付\s*[図表]\s*|写\s*真\s*|"
+    r"コ\s*ラ\s*ム\s*|事\s*例\s*|ボ\s*ッ\s*ク\s*ス\s*|专\s*栏\s*|專\s*欄\s*|框\s*文\s*)目\s*[录錄次]"
+    r"|(?:[图圖図]\s*(?:表\s*)?|表\s*|コ\s*ラ\s*ム\s*|事\s*例\s*)索\s*引"
+    r"|(?:コ\s*ラ\s*ム|事\s*例)\s*一\s*覧)|"
+    r"^\s*+(?:그\s*림|표|도\s*표|사\s*진|글\s*상\s*자|상\s*자|박\s*스|칼\s*럼)\s*(?:목\s*차|차\s*례)(?=$|[\s|｜])|"
     r"^\s*+(?:figures|tables|boxes|illustrations|maps|charts|graphs|diagrams|plates)\s*$",
     re.IGNORECASE,
 )
@@ -127,17 +132,19 @@ _STRICT_ROMAN_PAGE_PAT = (
     r"(?:xc|xl|l?x{1,3}|l)(?:ix|iv|v?i{0,3})?|"
     r"(?:ix|iv|v?i{1,3}|v))"
 )
+_POS_PAGE_NUM_PAT = r"(?:0{0,2}[1-9]\d{0,2}|[1-9]\d{3})"
 _TOC_PAGE_TOKEN_RE = re.compile(
-    rf"^(?:\d{{1,4}}|{_STRICT_ROMAN_PAGE_PAT}|\d{{1,2}}-\d{{1,3}}|[A-Z]{{1,2}}-\d{{1,3}})$",
+    rf"^(?:{_POS_PAGE_NUM_PAT}|{_STRICT_ROMAN_PAGE_PAT}|[1-9]\d?-[1-9]\d{{0,2}}|[A-Z]{{1,2}}-[1-9]\d{{0,2}})$",
     re.IGNORECASE,
 )
 _TOC_LINE_TRAILING_PAGE_RE = re.compile(
-    r"^(?P<head>.{3,}?)(?:(?<![.·・\-–—_\ufffd])[.·・\-–—_\ufffd]{2,}+|(?<!\s)\s++)\s*+"
-    rf"(?P<page>\d{{1,4}}|{_STRICT_ROMAN_PAGE_PAT}|\d{{1,2}}-\d{{1,3}}|[A-Z]{{1,2}}-\d{{1,3}})[ \t]*+$",
+    rf"^(?P<head>.{{3,}}?|[{CJK_FILENAME_CHARS}]{{2}})"
+    rf"(?:(?<![.·・\-–—_\ufffd])[.·・\-–—_\ufffd]{{2,}}+|(?<=[{CJK_FILENAME_CHARS}])_|(?<!\s)\s++)\s*+"
+    rf"(?P<page>{_POS_PAGE_NUM_PAT}|{_STRICT_ROMAN_PAGE_PAT}|[1-9]\d?-[1-9]\d{{0,2}}|[A-Z]{{1,2}}-[1-9]\d{{0,2}})[ \t]*+$",
     re.IGNORECASE,
 )
 _TOC_LINE_LEADING_PAGE_RE = re.compile(
-    rf"^(?P<page>\d{{1,4}}|{_STRICT_ROMAN_PAGE_PAT})\s++(?P<tail>[\"'“‘«《「『〈]?[A-Za-zÀ-Ỹ{CJK_FILENAME_CHARS}][^\n]{{2,}})$",
+    rf"^(?P<page>{_POS_PAGE_NUM_PAT}|{_STRICT_ROMAN_PAGE_PAT})\s++(?P<tail>[\"'“‘«《「『〈]?[A-Za-zÀ-Ỹ{CJK_FILENAME_CHARS}][^\n]{{2,}})$",
     re.IGNORECASE,
 )
 _BARE_TOC_STRUCTURAL_LABEL_RE = re.compile(
@@ -195,7 +202,7 @@ _BARE_SPLIT_CHAPTER_LABEL_RE = re.compile(
     re.IGNORECASE,
 )
 _BARE_ROMAN_PART_RE = re.compile(
-    r"^(?P<rom>(?:X{1,3}(?:IX|IV|V?I{0,3})?|IX|IV|VI{0,3}|I{1,3}))(?:[.:]|\s+[-–—])?\s+[A-ZÀ-Ỹ]"
+    rf"^(?P<rom>(?:X{{1,3}}(?:IX|IV|V?I{{0,3}})?|IX|IV|VI{{0,3}}|I{{1,3}}|[Ⅰ-Ⅹ]))(?:[.:]|\s+[-–—])?\s+[A-ZÀ-Ỹ{CJK_FILENAME_CHARS}]"
 )
 _EXPLICIT_CHAPTER_OR_PART_RE = re.compile(
     rf"^(?:chapter|ch\.|chương|chuong|part|phần|phan|unit|module)\s+(?:\d+|[ivxlcdm]+|{_WORD_NUM_PAT})\b|^{_ZH_CHAPTER}",
@@ -204,7 +211,7 @@ _EXPLICIT_CHAPTER_OR_PART_RE = re.compile(
 _BARE_NUMBERED_CH1_RE = re.compile(r"^1(?:[.:]\s*|\s+)\S")
 _BODY_START_STOP_RE = re.compile(
     rf"^(?:chapter|ch\.|chương|chuong|part|phần|phan|unit|module)\s+(?:\d+|[ivxlcdm]+|{_WORD_NUM_PAT})\b|"
-    r"^\d+(?:\.|:)?\s+[A-ZÀ-Ỹ]|^introduction\s*$|"
+    rf"^\d+(?:\.|:)?\s+[A-ZÀ-Ỹ{CJK_FILENAME_CHARS}]|^introduction\s*$|"
     rf"^{_ZH_CHAPTER}|^(?:[绪緒]\s*[论論]|[导導]\s*[论論言]|引\s*言|序\s*章|서\s*론)\s*$",
     re.IGNORECASE,
 )
@@ -241,7 +248,10 @@ _BACK_WRAPPER_UNWRAP_RE = re.compile(
 _EXPLICIT_APPENDIX_CHILD_RE = re.compile(
     rf"^(?:(?i:appendix|annex)\s+[A-Za-z0-9]+|[A-Z][.:]\s+\S|[IVXLCDM]+[.:]\s+\S|{_ZH_APPENDIX}\s*(?:{_ZH_NUM}|[A-Za-z]))"
 )
-_BACK_MATTER_INDEX_SUFFIX_RE = re.compile(r"^[A-Za-zÀ-Ỹ].*\bindex(?:es)?$", re.IGNORECASE)
+_BACK_MATTER_INDEX_SUFFIX_RE = re.compile(
+    rf"^[A-Za-zÀ-Ỹ].*\bindex(?:es)?$|^[{CJK_FILENAME_CHARS}\s]{{1,12}}(?:索引|색인)$",
+    re.IGNORECASE,
+)
 _BACK_MATTER_LIST_RE = re.compile(
     r"^list\s+of\s+(?:figures|tables|exercises|problems|illustrations|symbols|notations|algorithms|listings|abbreviations|acronyms)\b",
     re.IGNORECASE,
@@ -253,6 +263,10 @@ _BACK_MATTER_TRAILING_ACK_RE = re.compile(
 )
 _BACK_MATTER_TRAILING_CONTRIBUTORS_RE = re.compile(
     r"^(?:contributors?|collaborators?|exhibition\s+credits)\b",
+    re.IGNORECASE,
+)
+_BACK_MATTER_TRAILING_ABSTRACT_RE = re.compile(
+    r"^(?:abstract|executive\s*summary)\s*$|^(?:영문\s*요약|英文\s*(?:摘要|要旨))(?:\s*[(\[（][^)\]）]{1,40}[)\]）])?\s*$",
     re.IGNORECASE,
 )
 _MID_BOOK_CAUTION_BACK_RE = re.compile(
@@ -284,10 +298,11 @@ _FRONT_MATTER_RE = re.compile(
     rf"^(?:{_ZH_PREFACE}|{_ZH_TOC}|封\s*面|封\s*底|扉\s*[页頁]|版\s*[权權]|出版[说說]明|[编編]写[说說]明|編寫說明|[编編]者的[话話]|"
     r"凡\s*例|[内內]容提要|[内內]容[简簡]介|摘\s*要|中文摘要|英文摘要|[关關][键鍵][词詞]|致\s*[谢謝]|誌\s*謝|[谢謝]\s*[辞辭]|"
     r"[编編]委[会會]|口試委員(?:會)?審定書|[图圖図]\s*(?:表\s*)?目\s*[录錄次]|表\s*目\s*[录錄次]|插[图圖]目[录錄]|[缩縮]略[语語]|符[号號][说說]明|"
-    r"(?:表\s*紙|要\s*旨|概\s*要|謝\s*辞|〈?\s*요\s*약\s*〉?|초\s*록|"
-    r"일\s*러\s*두\s*기|범\s*례|표\s*지|감사의\s*글|사\s*사)\s*$|"
+    r"(?:表\s*紙|見返し|扉|緒\s*言|発刊によせて|前\s*文|要\s*旨|概\s*要|謝\s*辞|エグゼクティブ\s*[・･]?\s*サマリー|"
+    r"〈?\s*요\s*약\s*〉?|초\s*록|일\s*러\s*두\s*기|범\s*례|표\s*지|감사의\s*글|사\s*사)\s*$|"
+    r"(?:本書で取り上げた(?:事例|コラム)一覧|本文を読む前に(?:[（(]凡例[）)])?|(?:事例|コラム)\s*一覧)|"
     r"(?:국문|영문)\s*요\s*약(?:\s*[(\[（][^)\]）]{1,40}[)\]）])?\s*$|"
-    r"(?:그\s*림|표|도\s*표|사\s*진)\s*(?:목\s*차|차\s*례))|"
+    r"(?:그\s*림|표|도\s*표|사\s*진|글\s*상\s*자|상\s*자|박\s*스)\s*(?:목\s*차|차\s*례))|"
     r"^distribution\s*$|"
     r"(?>^.*?creative\s+commons).*?\bpreface\s*$",
     re.IGNORECASE,
@@ -320,7 +335,8 @@ _EDGE_LOWER_ROMAN_PAGE_RE = re.compile(
     rf"^\s*+({_STRICT_ROMAN_PAGE_PAT})(?:\s{{2,}}+|\s*+\||\s*+[—–])"
 )
 _EDGE_PAGE_NUM_RE = re.compile(
-    r"(?:^|(?<!\s)\s{2,}+|\|\s*+|[—–]\s*+)(\d{1,4})\s*+$|^\s*+(\d{1,4})(?:\s{2,}+|\s*+\||\s*+[—–])"
+    rf"(?:^|(?<!\s)\s{{2,}}+|\|\s*+|[—–]\s*+|(?<!\s)\s++_\s*+)({_POS_PAGE_NUM_PAT})\s*+$|"
+    rf"^\s*+({_POS_PAGE_NUM_PAT})(?:\s{{2,}}+|\s*+\||\s*+[—–]|\s*+_\s++)"
 )
 _LETTERSPACED_EDGE_NUM_RE = re.compile(
     r"(?:^|(?<!\s)\s{2,}+|\|\s*+)(\d(?: \d){1,3})\s*+$|^\s*+(\d(?: \d){1,3})(?:\s{2,}+|\s*+\|)"
@@ -332,7 +348,19 @@ _PUA_DIGIT_TRANS = str.maketrans(
     }
 )
 _PUA_SYMBOL_RE = re.compile(r"[\ue000-\uf8ff]")
-_LEADING_BULLET_RE = re.compile(r"^[•●▪▫▸‣◆◇○■□\-\s]+")
+_LEADING_BULLET_RE = re.compile(r"^[•●▪▫▸‣◆◇○■□❙❘┃│\-\s]+")
+_ROLE_ORNAMENT_LSTRIP = " \t\r\n\u3000•●▪▫▸‣◆◇○■□❙❘┃│"
+_ROLE_ORNAMENT_RSTRIP = " \t\r\n\u3000❙❘┃│"
+_ROLE_BRACKET_PAIRS: tuple[tuple[str, str], ...] = (
+    ("[", "]"),
+    ("【", "】"),
+    ("〈", "〉"),
+    ("《", "》"),
+    ("「", "」"),
+    ("『", "』"),
+    ("(", ")"),
+    ("（", "）"),
+)
 _NON_ALNUM_RE = re.compile(r"[^\w\s]+", re.UNICODE)
 _CTRL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f]+")
 _WHITESPACE_RE = re.compile(r"\s+")
@@ -490,11 +518,27 @@ def _parse_printed_page(val: Any) -> tuple[int | None, str]:
     return None, s.lower()
 
 
+def _strip_role_ornaments(text: str) -> str:
+    """Strip decorative bullets/bars and leading/enclosing brackets (`[부록]`, `❙참고문헌❙`, `▪부록`) for role matching."""
+    s = (text or "").lstrip(_ROLE_ORNAMENT_LSTRIP).rstrip(_ROLE_ORNAMENT_RSTRIP)
+    for op, cl in _ROLE_BRACKET_PAIRS:
+        if s.startswith(op):
+            close_idx = s.find(cl, 1)
+            if close_idx == len(s) - 1:
+                s = s[1:-1].strip()
+            elif close_idx > 1:
+                s = f"{s[1:close_idx].strip()} {s[close_idx + 1 :].strip()}".strip()
+            else:
+                s = s[1:].strip()
+            break
+    return s
+
+
 def _roman_to_int(tok: str, *, max_val: int = 39) -> int | None:
-    """Convert strict Roman numeral (I..C) to integer within `1..max_val`, else None."""
+    """Convert strict Roman numeral (I..C, including fullwidth Ⅰ..Ⅹ) to integer within `1..max_val`, else None."""
     if not tok:
         return None
-    s = tok.strip().upper()
+    s = unicodedata.normalize("NFKC", tok).strip().upper()
     if not s or not _STRICT_ROMAN_PAGE_ONLY_RE.match(s):
         return None
     vals = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100}

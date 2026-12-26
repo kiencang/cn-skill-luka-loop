@@ -350,6 +350,83 @@ class TestJapaneseAndKoreanBookVocabulary(unittest.TestCase):
             self.assertIsNotNone(m, text)
             self.assertEqual(m.group(1), num)
 
+    def test_role_ornaments_cjk_vocabulary_and_edge_separators(self) -> None:
+        # _strip_role_ornaments must keep balanced parenthetical suffixes intact while removing enclosing/leading tags.
+        ornament_cases = {
+            "국문요약(full version)": "국문요약(full version)",
+            "[부록] 정부연구개발예산 주요 통계": "부록 정부연구개발예산 주요 통계",
+            "[부록]": "부록",
+            "❙참고문헌❙": "참고문헌",
+            "▪부록": "부록",
+            "〈요약〉": "요약",
+            "【付録】": "付録",
+            "[ 用語集 ]": "用語集",
+        }
+        for raw, expected in ornament_cases.items():
+            with self.subTest(raw=raw):
+                self.assertEqual(C._strip_role_ornaments(raw), expected)
+
+        # Front-matter regex still matches Korean parenthetical summaries after ornament stripping.
+        for text in (
+            "국문요약(full version)",
+            "エグゼクティブサマリー",
+            "事例一覧",
+            "コラム一覧",
+            "本文を読む前に",
+            "見返し",
+            "扉",
+            "緒言",
+            "発刊によせて",
+            "글상자 차례",
+        ):
+            self.assertTrue(C._FRONT_MATTER_RE.match(C._strip_role_ornaments(text)), text)
+
+        for text in (
+            "用語の説明",
+            "用語一覧",
+            "解答例",
+            "付属統計資料",
+            "資料編",
+            "裏表紙",
+            "뒷표지",
+            "해답",
+            "[부록] 주요 통계",
+            "❙참고문헌❙",
+        ):
+            self.assertTrue(C._BACK_MATTER_RE.match(C._strip_role_ornaments(text)), text)
+
+        for text in ("事項索引", "人名索引", "주제색인"):
+            self.assertTrue(C._BACK_MATTER_INDEX_SUFFIX_RE.match(text), text)
+
+        for text in ("ABSTRACT", "Executive Summary", "영문요약", "英文摘要"):
+            self.assertTrue(C._BACK_MATTER_TRAILING_ABSTRACT_RE.match(text), text)
+
+        # Book-titled TOC headings and CJK column/box lists.
+        for text in ("令和6年版 通商白書 目次", "目次 労働経済の分析"):
+            self.assertTrue(C._TOC_HEADING_RE.search(text), text)
+        for text in ("コラム目次", "コラム索引", "글상자 차례", "상자 목차", "专栏目录"):
+            self.assertTrue(C._NON_TOC_LIST_RE.search(text), text)
+
+        # Underscore TOC separator, 2-char CJK heads, zero-padded pages valid, bare 0/00 rejected.
+        for line, expected_page in (("참고문헌_127", "127"), ("부록_139", "139"), ("索引  07", "07")):
+            m = C._TOC_LINE_TRAILING_PAGE_RE.match(line)
+            self.assertIsNotNone(m, line)
+            self.assertEqual(m.group("page"), expected_page)
+        for bad in ("項目  0", "項目  00", "부록_0"):
+            self.assertIsNone(C._TOC_LINE_TRAILING_PAGE_RE.match(bad), bad)
+
+        # KEDI underscore header/footer edge page numbers; reject page 0.
+        for line, expected in (("20 _ 제1장 서론", "20"), ("Ⅰ. 서론 _21", "21"), ("15 _ 부록", "15")):
+            m = C._EDGE_PAGE_NUM_RE.search(line)
+            self.assertIsNotNone(m, line)
+            self.assertEqual(m.group(1) or m.group(2), expected)
+        self.assertIsNone(C._EDGE_PAGE_NUM_RE.search("0 _ 표지"))
+
+        # Fullwidth Roman bare parts.
+        self.assertEqual(C._parse_bare_roman_part("Ⅰ. 서론"), 1)
+        self.assertEqual(C._parse_bare_roman_part("Ⅱ 総論"), 2)
+        self.assertEqual(C._parse_bare_roman_part("Ⅲ. 정책 방향"), 3)
+
 
 class TestJapaneseAndKoreanBookSplit(BookSplitterTestBase):
     def _make_book(
@@ -618,6 +695,290 @@ class TestJapaneseAndKoreanBookSplit(BookSplitterTestBase):
             info = bs.inspect_book(pdf, repo_root=self.root)
         self.assertEqual(info["tier"], "tier1_printed_toc")
         self.assertEqual(info["toc_pages"], [2], "List of Tables/Figures pages (p3-p6) must be excluded")
+
+    def test_cjk_subsplit_uses_pure_cjk_heading_without_latin(self) -> None:
+        pdf = self.root / "input" / "ja_long_chapter_subsplit.pdf"
+        doc = pymupdf.open()
+        prose = "我が国経済における設備投資と労働生産性の関係について長期的な統計データから検証する。"
+        # p1: cover, p2..p20: Chapter 1 (19p > max_chapter_pages=10) with a pure Japanese heading on p11, p21..p25: Chapter 2
+        p1 = doc.new_page(width=595, height=842)
+        p1.insert_text((60, 120), "はじめに", fontname="japan", fontsize=20)
+        for pno in range(2, 26):
+            pg = doc.new_page(width=595, height=842)
+            y = 100.0
+            if pno == 2:
+                pg.insert_text((60, y), "第1章 マクロ経済の長期分析", fontname="japan", fontsize=20)
+                y += 40
+            elif pno == 11:
+                pg.insert_text((60, y), "第2節 賃金動向と設備投資の展望", fontname="japan", fontsize=17)
+                y += 36
+            elif pno == 21:
+                pg.insert_text((60, y), "第2章 今後の政策課題", fontname="japan", fontsize=20)
+                y += 40
+            for i in range(16):
+                pg.insert_text((60, y + i * 18), prose, fontname="japan", fontsize=10.5)
+        doc.set_toc(
+            [
+                [1, "はじめに", 1],
+                [1, "第1章 マクロ経済の長期分析", 2],
+                [2, "第1節 概況", 2],
+                [1, "第2章 今後の政策課題", 21],
+            ]
+        )
+        doc.save(str(pdf))
+        doc.close()
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            info = bs.inspect_book(pdf, max_chapter_pages=10, repo_root=self.root)
+        self.assertEqual(info["tier"], "tier0_bookmarks")
+        ch1_parts = [p for p in info["suggested_plan"] if "第1章" in p["name"]]
+        self.assertEqual(len(ch1_parts), 2, ch1_parts)
+        self.assertEqual(ch1_parts[0]["end_page"], 10)
+        self.assertEqual(ch1_parts[1]["start_page"], 11)
+        self.assertEqual(ch1_parts[1].get("split_basis"), "heading")
+
+    def test_headless_numeric_table_rejected_as_printed_toc(self) -> None:
+        pdf = self.root / "input" / "ja_trade_matrix_not_toc.pdf"
+        doc = pymupdf.open()
+        prose = "世界貿易投資動向の統計表に関する解説であり各国別の増減率を一覧化した資料である。"
+        for pno in range(1, 21):
+            pg = doc.new_page(width=595, height=842)
+            if pno in (4, 5, 6):
+                # Numeric matrix rows with non-monotonic trailing numbers including 0 and no TOC heading/leaders
+                rows = [
+                    ("北米地域輸出額前年比", "14"),
+                    ("欧州連合向け投資残高", "0"),
+                    ("アジア新興国貿易収支", "87"),
+                    ("中南米資源輸出構成比", "12"),
+                    ("中東エネルギー輸入量", "65"),
+                    ("アフリカ直接投資件数", "3"),
+                    ("大洋州農産品貿易比率", "41"),
+                    ("東アジア電子部品推移", "9"),
+                    ("東南アジア製造業比率", "52"),
+                    ("南アジア情報産業推移", "18"),
+                ]
+                for idx, (label, val) in enumerate(rows):
+                    pg.insert_text((60, 120 + idx * 24), label, fontname="japan", fontsize=10.5)
+                    pg.insert_text((500, 120 + idx * 24), val, fontname="helv", fontsize=10.5)
+            else:
+                for i in range(14):
+                    pg.insert_text((60, 100 + i * 18), prose, fontname="japan", fontsize=10.5)
+        doc.save(str(pdf))
+        doc.close()
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            info = bs.inspect_book(pdf, repo_root=self.root)
+        self.assertEqual(info["tier"], "tier2_no_toc_detected")
+        with pymupdf.open(str(pdf)) as check_doc:
+            self.assertEqual(bs.printed_toc._detect_printed_toc_pages(check_doc), [])
+
+    def test_chained_bookmark_wrapper_and_ornament_roles(self) -> None:
+        pdf = self.root / "input" / "ko_hwp_chained_wrapper.pdf"
+        doc = pymupdf.open()
+        prose = "본 보고서는 국가 연구개발 투자 현황과 주요 정책 과제를 실증적으로 분석한 결과이다."
+        for pno in range(1, 31):
+            pg = doc.new_page(width=595, height=842)
+            for i in range(14):
+                pg.insert_text((60, 100 + i * 18), prose, fontname="korea", fontsize=10.5)
+        doc.set_toc(
+            [
+                [1, "report_2025_final.pdf", 1],
+                [2, "책갈피", 1],
+                [3, "국문요약(full version)", 2],
+                [3, "제1장 서론", 5],
+                [3, "제2장 분석 결과", 12],
+                [3, "제3장 결론", 19],
+                [3, "❙참고문헌❙", 24],
+                [3, "[부록] 통계 자료", 26],
+                [3, "ABSTRACT", 29],
+            ]
+        )
+        doc.save(str(pdf))
+        doc.close()
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            info = bs.inspect_book(pdf, repo_root=self.root)
+        self.assertEqual(info["tier"], "tier0_bookmarks")
+        plan = info["suggested_plan"]
+        self.assertEqual((plan[0]["role"], plan[0]["start_page"], plan[0]["end_page"]), ("front_matter", 1, 4))
+        chapters = [p for p in plan if p["role"] == "chapter"]
+        self.assertEqual(len(chapters), 3, plan)
+        self.assertEqual((chapters[0]["start_page"], chapters[-1]["end_page"]), (5, 23))
+        backs = [p for p in plan if p["role"] == "back_matter"]
+        self.assertGreaterEqual(len(backs), 1, plan)
+        self.assertEqual((backs[0]["start_page"], backs[-1]["end_page"]), (24, 30))
+        back_text = " ".join(
+            [b["title"] for b in backs] + [t for b in backs for t in b.get("merged_titles", [])]
+        )
+        for marker in ("참고문헌", "부록", "ABSTRACT"):
+            self.assertIn(marker, back_text)
+
+    def test_part_wrapper_with_leaf_front_stubs_and_pagelabels_guard(self) -> None:
+        pdf = self.root / "input" / "ja_part_wrapper_pagelabels.pdf"
+        doc = pymupdf.open()
+        prose = "科学技術イノベーションの俯瞰報告書として重要領域の研究開発動向を整理する。"
+        for _ in range(40):
+            pg = doc.new_page(width=595, height=842)
+            for i in range(12):
+                pg.insert_text((60, 100 + i * 18), prose, fontname="japan", fontsize=10.5)
+        # Roman i..vi on PDF pages 1..6, Arabic 1..34 on PDF pages 7..40.
+        # Part 1 starts on Roman page vi (PDF page 6) right before Arabic 1 (PDF page 7).
+        doc.set_page_labels([{"startpage": 0, "style": "r", "firstpagenum": 1}, {"startpage": 6, "style": "D", "firstpagenum": 1}])
+        doc.set_toc(
+            [
+                [1, "はじめに", 2],
+                [1, "目次", 4],
+                [1, "第1部 分野別俯瞰編", 6],
+                [2, "第1章 AI技術", 7],
+                [2, "第2章 ロボティクス", 15],
+                [1, "第2部 領域別動向編", 23],
+                [2, "第3章 社会実装", 24],
+                [2, "第4章 国際動向", 31],
+                [1, "用語の説明", 37],
+                [1, "裏表紙", 40],
+            ]
+        )
+        doc.save(str(pdf))
+        doc.close()
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            info = bs.inspect_book(pdf, repo_root=self.root)
+        self.assertEqual(info["tier"], "tier0_bookmarks")
+        plan = info["suggested_plan"]
+        self.assertEqual(plan[0]["role"], "front_matter")
+        # Front matter must NOT swallow Part 1 (p6..22).
+        self.assertLessEqual(plan[0]["end_page"], 6, plan)
+        chapters = [p for p in plan if p["role"] == "chapter"]
+        self.assertGreaterEqual(len(chapters), 4, plan)
+        self.assertTrue(any("第1章" in p["name"] for p in chapters), chapters)
+        self.assertTrue(any("第4章" in p["name"] for p in chapters), chapters)
+        backs = [p for p in plan if p["role"] == "back_matter"]
+        self.assertGreaterEqual(len(backs), 1, plan)
+        self.assertTrue(any("用語の説明" in p["name"] for p in backs), backs)
+
+    def test_korean_underscore_toc_kedi_kihasa_anchors_and_control_leader_guard(self) -> None:
+        pdf = self.root / "input" / "ko_kmi_kedi_kihasa_combined.pdf"
+        doc = pymupdf.open()
+        prose = "본 연구는 해양물류 및 교육정책의 중장기 발전 전략과 재정 투입 효과를 분석한다."
+
+        p1 = doc.new_page(width=595, height=842)
+        p1.insert_text((60, 120), "요약", fontname="korea", fontsize=20)
+
+        # p2: main TOC with underscore separators
+        p2 = doc.new_page(width=595, height=842)
+        p2.insert_text((240, 90), "목 차", fontname="korea", fontsize=18)
+        for idx, line in enumerate(("제1장 서론_1", "제2장 현황 분석_6", "제3장 결론 및 제언_11")):
+            p2.insert_text((60, 150 + idx * 28), line, fontname="korea", fontsize=11)
+
+        # p3: continuation TOC with only 2 trailing back-matter lines (including 2-char 부록)
+        p3 = doc.new_page(width=595, height=842)
+        p3.insert_text((60, 140), "참고문헌_15", fontname="korea", fontsize=11)
+        p3.insert_text((60, 168), "부록_17", fontname="korea", fontsize=11)
+
+        # p4: List of Tables with HWP/InDesign \x1e dot-leader control bytes (readable Korean, NOT garbled)
+        p4 = doc.new_page(width=595, height=842)
+        p4.insert_text((240, 90), "표 차례", fontname="korea", fontsize=18)
+        for k in range(1, 7):
+            p4.insert_text((60, 140 + k * 24), f"<표 1-{k}> 주요 현황\x1e\x1e\x1e\x1e\x1e\x1e\x1e\x1e {k * 2}", fontname="korea", fontsize=10)
+
+        # p5..p24: printed pages 1..20 alternating KEDI underscore footer and KIHASA split-span header
+        starts = {1: "제1장 서론", 6: "제2장 현황 분석", 11: "제3장 결론 및 제언", 15: "참고문헌", 17: "부록"}
+        for n in range(1, 21):
+            pg = doc.new_page(width=595, height=842)
+            if n % 2 == 1:
+                pg.insert_text((50, 810), f"{n} _ 제1장 서론", fontname="korea", fontsize=9)
+            else:
+                # Two adjacent spans: bare page number + running title separated by single space
+                pg.insert_text((50, 42), str(n), fontname="helv", fontsize=9)
+                pg.insert_text((66, 42), " 제2장 현황 분석", fontname="korea", fontsize=9)
+            y = 110.0
+            if n in starts:
+                pg.insert_text((60, y), starts[n], fontname="korea", fontsize=19)
+                y += 38
+            for i in range(14):
+                pg.insert_text((60, y + i * 18), prose, fontname="korea", fontsize=10.5)
+        doc.save(str(pdf))
+        doc.close()
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            info = bs.inspect_book(pdf, repo_root=self.root)
+        self.assertEqual(info["tier"], "tier1_printed_toc")
+        self.assertEqual(info["toc_pages"], [2, 3], "p3 underscore back-matter must be included, p4 표 차례 excluded")
+        self.assertEqual(info.get("garbled_toc_adjacent_pages", []), [])
+
+        toc_json = self.root / "work" / "toc_kmi.json"
+        toc_json.write_text(
+            json.dumps(
+                {
+                    "toc_pages": [2, 3],
+                    "entries": [
+                        {"label": "제1장", "title": "서론", "printed_page": 1, "level": 1},
+                        {"label": "제2장", "title": "현황 분석", "printed_page": 6, "level": 1},
+                        {"label": "제3장", "title": "결론 및 제언", "printed_page": 11, "level": 1},
+                        {"label": "", "title": "참고문헌", "printed_page": 15, "level": 1},
+                        {"label": "", "title": "부록", "printed_page": 17, "level": 1},
+                    ],
+                },
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+        with contextlib.redirect_stdout(io.StringIO()):
+            resolved = bs.resolve_split(pdf, toc_json, repo_root=self.root)
+        self.assertEqual([r["pdf_page"] for r in resolved["resolved_entries"]], [5, 10, 15, 19, 21])
+        self.assertTrue(all(r["confidence"] != "low" for r in resolved["resolved_entries"]), resolved["resolved_entries"])
+        plan = resolved["suggested_plan"]
+        self.assertEqual([p["role"] for p in plan[-2:]], ["back_matter", "back_matter"])
+
+    def test_japanese_thumb_index_stripped_and_titled_toc_and_column_list_excluded(self) -> None:
+        pdf = self.root / "input" / "ja_thumb_index_and_column_list.pdf"
+        doc = pymupdf.open()
+        prose = "通商政策および原子力安全の最新動向に関する詳細な解説である。"
+
+        p1 = doc.new_page(width=595, height=842)
+        p1.insert_text((60, 120), "はじめに", fontname="japan", fontsize=20)
+
+        # p2: titled TOC heading + vertical right-margin thumb-index strip (x=572 >= 92.5% of 595)
+        p2 = doc.new_page(width=595, height=842)
+        p2.insert_text((60, 72), "令和6年版 通商白書 目次", fontname="japan", fontsize=18)
+        for idx, (title, pg_no) in enumerate(
+            [
+                ("第1章 世界経済の動向", 1),
+                ("第2章 サプライチェーンの強靱化", 6),
+                ("第3章 今後の通商政策", 11),
+                ("用語集", 16),
+            ]
+        ):
+            p2.insert_text((60, 150 + idx * 28), f"{title}・・・・・・・・・・", fontname="japan", fontsize=11)
+            p2.insert_text((500, 150 + idx * 28), str(pg_no), fontname="helv", fontsize=11)
+        for idx, ch in enumerate(("は", "じ", "め", "に", "第", "１", "章", "第", "２", "章", "用", "語")):
+            p2.insert_text((572, 110 + idx * 22), ch, fontname="japan", fontsize=9)
+
+        # p3: column list (must NOT be included in toc_pages)
+        p3 = doc.new_page(width=595, height=842)
+        p3.insert_text((60, 72), "コラム索引", fontname="japan", fontsize=18)
+        for k in range(1, 8):
+            p3.insert_text((60, 140 + k * 24), f"コラム {k} 国際貿易の最新事例・・・・・・", fontname="japan", fontsize=10)
+            p3.insert_text((500, 140 + k * 24), str(k * 2), fontname="helv", fontsize=10)
+
+        for n in range(1, 21):
+            pg = doc.new_page(width=595, height=842)
+            for i in range(14):
+                pg.insert_text((60, 100 + i * 18), prose, fontname="japan", fontsize=10.5)
+            pg.insert_text((280, 810), str(n), fontname="helv", fontsize=9)
+
+        doc.save(str(pdf))
+        doc.close()
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            info = bs.inspect_book(pdf, repo_root=self.root)
+        self.assertEqual(info["tier"], "tier1_printed_toc")
+        self.assertEqual(info["toc_pages"], [2], "コラム索引 on p3 must be excluded")
+        toc_txt = info["toc_pages_text"][0]["text"]
+        self.assertIn("第1章 世界経済の動向", toc_txt)
+        # Vertical thumb-index single-character lines must be stripped from TOC output
+        lines = [ln.strip() for ln in toc_txt.splitlines() if ln.strip()]
+        self.assertLessEqual(sum(1 for ln in lines if len(ln) == 1), 1, lines)
 
 
 class TestCjkLanguageDetection(BookSplitterTestBase):

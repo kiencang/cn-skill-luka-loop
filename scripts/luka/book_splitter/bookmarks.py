@@ -34,22 +34,67 @@ from .constants import (
     _page_get_text_dict,
     _page_rotation_matrix,
     _parse_bare_roman_part,
+    _strip_role_ornaments,
+)
+
+_NUMBERED_L2_CH_RE = re.compile(
+    r"^(?:(?:chapter|ch\.?|section|sec\.?)\s+)?\d+(?:[.:]\s*|\s+)\S|"
+    r"^(?:第\s*[0-9０-９一二三四五六七八九十]+\s*章|제\s*[0-9０-９]+\s*장|[Ⅰ-Ⅹ]+(?:\.|\s)\s*\S|[A-Z]\d+\s+\S)",
+    re.IGNORECASE,
 )
 
 
 def _is_explicit_part_wrapper_tree(
+    entries: list[dict[str, Any]],
+    min_lvl: int,
     lvl1: list[dict[str, Any]],
     lvl2: list[dict[str, Any]],
     non_fb_lvl1: list[dict[str, Any]],
 ) -> bool:
     """Case 1: Explicit Part / Book / Section wrappers or 1–2 top-level containers wrapping chapter-sized L2."""
+    # Count L2 children owned by each L1 node so leaf front-matter stubs (e.g. summary/overview bookmarks
+    # with zero children) do not dilute real Part wrappers (e.g. 第1部/第2部 or 分野別俯瞰編/領域別動向編).
+    non_fb_with_children: list[dict[str, Any]] = []
+    part_like_children = 0
+    cur_l1: dict[str, Any] | None = None
+    cur_child_cnt = 0
+
+    def _flush_l1() -> None:
+        nonlocal part_like_children
+        if cur_l1 is None or cur_child_cnt == 0:
+            return
+        t_clean = _strip_role_ornaments(_entry_full_title(cur_l1))
+        if not _FRONT_MATTER_RE.match(t_clean) and not _BACK_MATTER_RE.match(t_clean):
+            non_fb_with_children.append(cur_l1)
+            if _PART_LABEL_RE.match(t_clean):
+                part_like_children += cur_child_cnt
+
+    for e in entries:
+        el = int(e.get("level", 1))
+        if el == min_lvl:
+            _flush_l1()
+            cur_l1 = e
+            cur_child_cnt = 0
+        elif el == min_lvl + 1 and cur_l1 is not None:
+            cur_child_cnt += 1
+    _flush_l1()
+
     part_like = sum(1 for e in lvl1 if _PART_LABEL_RE.match(_entry_full_title(e)))
     section_like = sum(1 for e in lvl1 if _SECTION_LABEL_RE.match(_entry_full_title(e)))
+    part_majority = (
+        part_like >= max(2, len(non_fb_lvl1) // 2)
+        or (
+            part_like >= 2
+            and len(non_fb_with_children) > 0
+            and part_like >= max(2, len(non_fb_with_children) // 2)
+            and part_like_children >= max(4, int(len(lvl2) * 0.70))
+        )
+    )
     if (
         len(non_fb_lvl1) <= 15
         and len(lvl1) <= 30
         and len(lvl2) >= max(4, part_like * 2)
-        and part_like >= max(2, len(non_fb_lvl1) // 2)
+        and part_majority
     ):
         if section_like > 0 and (part_like - section_like) == 0:
             avg_sec_lvl2 = _avg_entry_page_gap(lvl2)
@@ -62,19 +107,16 @@ def _is_explicit_part_wrapper_tree(
         avg_lvl2 = _avg_entry_page_gap(lvl2)
         if avg_lvl2 is not None and avg_lvl2 >= 8.0:
             return True
-    if 1 <= len(non_fb_lvl1) <= 2 and len(lvl2) >= 4:
+    container_cnt = len(non_fb_with_children) if non_fb_with_children else len(non_fb_lvl1)
+    if 1 <= container_cnt <= 2 and len(non_fb_lvl1) <= 6 and len(lvl2) >= 4:
         numbered_l2 = sum(
             1
             for e in lvl2
-            if re.match(
-                r"^(?:(?:chapter|ch\.?|section|sec\.?)\s+)?\d+(?:[.:]\s*|\s+)\S",
-                _entry_full_title(e),
-                re.IGNORECASE,
-            )
+            if _NUMBERED_L2_CH_RE.match(_entry_full_title(e))
             and not re.match(r"^\d+\.\d+\b", _entry_full_title(e))
         )
         avg_lvl2 = _avg_entry_page_gap(lvl2)
-        min_num_req = 2 if len(non_fb_lvl1) == 1 else 3
+        min_num_req = 2 if container_cnt == 1 else 3
         if numbered_l2 >= min_num_req and avg_lvl2 is not None and avg_lvl2 >= 8.0:
             return True
     return False
@@ -190,18 +232,26 @@ def _choose_primary_level(entries: list[dict[str, Any]], total_pages: int = 0) -
     if not lvl2:
         return min_lvl
 
-    # Case 0: Single root book-title wrapper ALWAYS descends to level 2.
-    if len(lvl1) == 1 and len(lvl2) >= 2:
-        return min_lvl + 1
+    # Case 0: Peel single-node root wrapper chains (e.g. book-title root or HWP `filename -> 책갈피 -> chapters`).
+    peeled = False
+    while len(lvl1) == 1 and len(lvl2) >= 1:
+        min_lvl += 1
+        lvl1 = lvl2
+        lvl2 = [e for e in entries if int(e.get("level", 1)) == min_lvl + 1]
+        peeled = True
+    if peeled:
+        return min_lvl
+    if not lvl2:
+        return min_lvl
 
     non_fb_lvl1 = [
         e
         for e in lvl1
-        if not _FRONT_MATTER_RE.match(_entry_full_title(e))
-        and not _BACK_MATTER_RE.match(_entry_full_title(e))
+        if not _FRONT_MATTER_RE.match(_strip_role_ornaments(_entry_full_title(e)))
+        and not _BACK_MATTER_RE.match(_strip_role_ornaments(_entry_full_title(e)))
     ]
     if (
-        _is_explicit_part_wrapper_tree(lvl1, lvl2, non_fb_lvl1)
+        _is_explicit_part_wrapper_tree(entries, min_lvl, lvl1, lvl2, non_fb_lvl1)
         or _is_bare_roman_part_tree(entries, min_lvl, lvl1, non_fb_lvl1)
         or _is_unlabeled_gap2_part_tree(entries, min_lvl)
     ):

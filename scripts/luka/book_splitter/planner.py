@@ -11,6 +11,7 @@ from .constants import (
     _BACK_MATTER_INDEX_SUFFIX_RE,
     _BACK_MATTER_LIST_RE,
     _BACK_MATTER_RE,
+    _BACK_MATTER_TRAILING_ABSTRACT_RE,
     _BACK_MATTER_TRAILING_ACK_RE,
     _BACK_MATTER_TRAILING_CONTRIBUTORS_RE,
     _BARE_NUMBERED_CH1_RE,
@@ -27,6 +28,7 @@ from .constants import (
     _is_roman_numeral_page,
     _parse_bare_roman_part,
     _slugify_segment,
+    _strip_role_ornaments,
 )
 from .features import _detect_trailing_back_matter
 from .subsplit import _find_best_subsplit_page, _find_heading_y_norm, _subdivide_long_chapter
@@ -242,7 +244,7 @@ def _find_first_body_index(
         first_body_idx < len(deduped) - 1
         and not deduped[first_body_idx].get("is_part_divider")
         and not deduped[first_body_idx].get("absorbed_part_divider")
-        and _FRONT_MATTER_RE.match(_entry_full_title(deduped[first_body_idx]))
+        and _FRONT_MATTER_RE.match(_strip_role_ornaments(_entry_full_title(deduped[first_body_idx])))
     ):
         first_body_idx += 1
 
@@ -259,8 +261,8 @@ def _find_first_body_index(
             break
         if cand.get("is_part_divider") or cand.get("absorbed_part_divider"):
             break
-        ct = _entry_full_title(cand)
-        cl = str(cand.get("label") or "").strip()
+        ct = _strip_role_ornaments(_entry_full_title(cand))
+        cl = _strip_role_ornaments(str(cand.get("label") or "").strip())
         if (
             _BODY_START_STOP_RE.match(ct)
             or _BODY_START_STOP_RE.match(cl)
@@ -284,8 +286,13 @@ def _find_first_body_index(
                 cand = deduped[first_body_idx]
                 if int(cand["pdf_page"]) >= arabic_pdf:
                     break
-                cand_full = _entry_full_title(cand)
-                cand_label = str(cand.get("label") or "").strip()
+                # Never fold a section/part divider sitting on a Roman page right before Arabic 1 when it
+                # spans deep into the Arabic-numbered body (prevents 00_front_matter from swallowing Part 1).
+                next_p = int(deduped[first_body_idx + 1]["pdf_page"])
+                if next_p > arabic_pdf + 2:
+                    break
+                cand_full = _strip_role_ornaments(_entry_full_title(cand))
+                cand_label = _strip_role_ornaments(str(cand.get("label") or "").strip())
                 is_bare_ch1 = bool(
                     _BARE_NUMBERED_CH1_RE.match(cand_full)
                     and any(
@@ -335,7 +342,7 @@ def _find_first_body_index(
         first_body_idx < len(deduped) - 1
         and not deduped[first_body_idx].get("is_part_divider")
         and not deduped[first_body_idx].get("absorbed_part_divider")
-        and _FRONT_MATTER_RE.match(_entry_full_title(deduped[first_body_idx]))
+        and _FRONT_MATTER_RE.match(_strip_role_ornaments(_entry_full_title(deduped[first_body_idx])))
     ):
         first_body_idx += 1
 
@@ -417,32 +424,38 @@ def _is_back_matter_entry(
     """Classify a single post-front-matter entry as `back_matter` vs `chapter` with mid-book guards."""
     explicit_back = str(ch.get("role") or "").strip().lower() == "back_matter"
     in_early_front_zone = (not has_seen_chapter) and s_p < int(total_pages * 0.25)
+    t_role = _strip_role_ornaments(title)
+    l_role = _strip_role_ornaments(label)
+    f_role = _strip_role_ornaments(full_t)
     is_unnumbered_back_index = bool(
         s_p >= int(total_pages * 0.65)
-        and len(title.split()) <= 6
-        and not _EXPLICIT_CHAPTER_OR_PART_RE.match(full_t)
-        and not re.match(r"^\d", full_t)
-        and _BACK_MATTER_INDEX_SUFFIX_RE.match(title)
+        and len(t_role.split()) <= 6
+        and not _EXPLICIT_CHAPTER_OR_PART_RE.match(f_role)
+        and not re.match(r"^\d", f_role)
+        and _BACK_MATTER_INDEX_SUFFIX_RE.match(t_role)
     )
     is_trailing_back_list = bool(
-        s_p >= int(total_pages * 0.65) and _BACK_MATTER_LIST_RE.match(title)
+        s_p >= int(total_pages * 0.65) and _BACK_MATTER_LIST_RE.match(t_role)
     )
     is_trailing_about_author = bool(
-        s_p >= int(total_pages * 0.85) and _BACK_MATTER_ABOUT_AUTHOR_RE.match(title)
+        s_p >= int(total_pages * 0.85) and _BACK_MATTER_ABOUT_AUTHOR_RE.match(t_role)
     )
     is_trailing_ack = bool(
-        s_p >= int(total_pages * 0.80) and _BACK_MATTER_TRAILING_ACK_RE.match(title)
+        s_p >= int(total_pages * 0.80) and _BACK_MATTER_TRAILING_ACK_RE.match(t_role)
     )
     is_trailing_contributors = bool(
-        s_p >= int(total_pages * 0.80) and _BACK_MATTER_TRAILING_CONTRIBUTORS_RE.match(title)
+        s_p >= int(total_pages * 0.80) and _BACK_MATTER_TRAILING_CONTRIBUTORS_RE.match(t_role)
+    )
+    is_trailing_abstract = bool(
+        s_p >= int(total_pages * 0.80) and _BACK_MATTER_TRAILING_ABSTRACT_RE.match(t_role)
     )
     is_back_re = bool(
-        _BACK_MATTER_RE.match(title) or _BACK_MATTER_RE.match(label) or _BACK_MATTER_RE.match(full_t)
+        _BACK_MATTER_RE.match(t_role) or _BACK_MATTER_RE.match(l_role) or _BACK_MATTER_RE.match(f_role)
     )
     is_mid_book_caution = bool(
         not explicit_back
         and (idx not in lettered_appendix_idxs)
-        and _MID_BOOK_CAUTION_BACK_RE.match(title)
+        and _MID_BOOK_CAUTION_BACK_RE.match(t_role)
         and s_p < int(total_pages * 0.60)
         and (total_pages - e_p) >= max(100, int(total_pages * 0.30))
     )
@@ -457,6 +470,7 @@ def _is_back_matter_entry(
             or is_trailing_about_author
             or is_trailing_ack
             or is_trailing_contributors
+            or is_trailing_abstract
         )
     )
 

@@ -214,14 +214,19 @@ def inspect_book(
             if len(display_toc) > MAX_BOOKMARK_ITEMS:
                 toc_truncated = True
 
-            # Only run heading scan if any chapter exceeds max_chapter_pages without subsections
+            # Only run heading scan if any chapter exceeds max_chapter_pages without adequate subsections
             need_heading_scan = False
             for i, ch in enumerate(primaries):
                 s_p = ch["pdf_page"]
                 e_p = (primaries[i + 1]["pdf_page"] - 1) if i + 1 < len(primaries) else total_pages
                 if (e_p - s_p + 1) > max_chapter_pages:
-                    has_subs = any(s_p < s["pdf_page"] <= e_p for s in subs)
-                    if not has_subs:
+                    sub_ps = sorted({int(s["pdf_page"]) for s in subs if s_p < int(s["pdf_page"]) <= e_p})
+                    if not sub_ps:
+                        need_heading_scan = True
+                        break
+                    # Also scan headings when sparse subsections leave a >max_chapter_pages gap
+                    pts = [s_p, *sub_ps, e_p + 1]
+                    if any((b - a) > max_chapter_pages for a, b in zip(pts, pts[1:])):
                         need_heading_scan = True
                         break
             feats, body_sz = _extract_book_page_features(doc) if need_heading_scan else (None, 10.0)

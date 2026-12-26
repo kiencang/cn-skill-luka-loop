@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from cjk_text import CJK_FILENAME_RX
+
 from .constants import (
     _BARE_TOC_STRUCTURAL_LABEL_RE,
     _CJK_PROSE_END_RE,
@@ -520,13 +522,42 @@ def _try_split_landscape_spread_rows(
     return None
 
 
+def _strip_margin_thumb_index_frags(
+    frags: list[dict[str, Any]],
+    page_w: float,
+) -> list[dict[str, Any]]:
+    """Drop vertical outer-margin CJK thumb-index tab strips (e.g. `は/じ/め/第/１/章` at x<=7.5% or x>=92.5%).
+
+    Requires >= 8 narrow short fragments with >= 6 CJK letters in the same edge strip so right-aligned ASCII
+    page numbers can never be mistaken for a thumb index.
+    """
+    if len(frags) < 12 or page_w <= 0:
+        return frags
+    drop_ids: set[int] = set()
+    for is_right in (False, True):
+        strip_ids: list[int] = []
+        cjk_hits = 0
+        for idx, f in enumerate(frags):
+            w_frac = (f["x1"] - f["x0"]) / page_w
+            in_edge = (f["x0"] / page_w >= 0.925) if is_right else (f["x1"] / page_w <= 0.075)
+            if in_edge and w_frac <= 0.035 and len(f["text"]) <= 2:
+                strip_ids.append(idx)
+                if CJK_FILENAME_RX.search(f["text"]):
+                    cjk_hits += 1
+        if len(strip_ids) >= 8 and cjk_hits >= 6:
+            drop_ids.update(strip_ids)
+    if not drop_ids:
+        return frags
+    return [f for idx, f in enumerate(frags) if idx not in drop_ids]
+
+
 def _extract_visual_rows(page: Any) -> list[dict[str, Any]]:
     """Reconstruct visual horizontal rows by y-coordinate (handles 1/2/3-column, 2-up, and rotated TOC layouts)."""
     rect = page.rect
     page_h = max(1.0, float(rect.height))
     page_w = max(1.0, float(rect.width))
     rot_mat = _page_rotation_matrix(page)
-    frags = _extract_page_text_frags(page, rot_mat)
+    frags = _strip_margin_thumb_index_frags(_extract_page_text_frags(page, rot_mat), page_w)
     if not frags:
         return []
 
@@ -708,6 +739,15 @@ def _score_row_subset(rows: list[dict[str, Any]], median_sz: float) -> tuple[flo
         inc_ratio = inc_pairs / float(len(effective_ints) - 1)
         if inc_ratio >= 0.55:
             score += 4.5
+        elif (
+            not has_heading
+            and dotted_lines < 2
+            and not use_leading
+            and not use_goto
+            and len(effective_ints) >= 5
+        ):
+            # Headless, undotted page with predominantly non-monotonic trailing numbers (<0.55) is a data table or chart axis.
+            score = min(score - 25.0, -4.0)
         elif len(effective_ints) >= 5 and inc_ratio < 0.35:
             score -= 4.0
     if is_non_toc_list:
@@ -929,11 +969,14 @@ def _detect_garbled_toc_adjacent_pages(doc: Any, toc_pages: list[int]) -> list[i
         if p in toc_set or p < 1 or p > total:
             continue
         raw = doc[p - 1].get_text("text") or ""
-        # Ignore InDesign `\ufffd` dot-leader runs when the page already contains substantial readable English words
-        # (e.g. List of Figures using `\ufffd` leaders), while still catching true broken ToUnicode CMap pages.
+        # Ignore InDesign/HWP `\ufffd` or control-byte (`\x1e`/`\x1f`/`\x08`) dot-leader runs when the page
+        # already contains substantial readable Latin or CJK text, while still catching true broken ToUnicode CMaps.
         check_text = raw
-        if "\ufffd" in raw and len(re.findall(r"[A-Za-zÀ-ỹ]{3,}", raw)) >= 15:
-            check_text = re.sub(r"\ufffd{6,}", "", raw)
+        if (
+            ("\ufffd" in raw or "\x1e" in raw or "\x1f" in raw or "\x08" in raw)
+            and (len(re.findall(r"[A-Za-zÀ-ỹ]{3,}", raw)) >= 15 or len(CJK_FILENAME_RX.findall(raw)) >= 25)
+        ):
+            check_text = re.sub(r"(?:\ufffd|[\x08\x1e\x1f]){6,}", "", raw)
         non_ws = [ch for ch in check_text if ch not in (" ", "\t", "\n", "\r", "\u00a0")]
         if len(non_ws) < 40:
             continue
@@ -947,7 +990,7 @@ def _detect_garbled_toc_adjacent_pages(doc: Any, toc_pages: list[int]) -> list[i
         if first_ints and min(first_ints[:3]) >= 50:
             prev_pg = doc[first_p - 2]
             prev_raw = prev_pg.get_text("text") or ""
-            prev_alpha = len(re.findall(r"[A-Za-zÀ-ỹ]", prev_raw))
+            prev_alpha = len(re.findall(r"[A-Za-zÀ-ỹ]", prev_raw)) + len(CJK_FILENAME_RX.findall(prev_raw))
             get_imgs = getattr(prev_pg, "get_images", None)
             has_img = bool(callable(get_imgs) and (get_imgs() or []))
             if prev_alpha < 15 and has_img:

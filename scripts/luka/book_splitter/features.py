@@ -161,7 +161,18 @@ def _extract_page_lines(page: Any) -> tuple[list[dict[str, Any]], float]:
             weighted_size = 0.0
             char_count = 0
             is_bold = False
-            for sp in spans:
+            non_empty_spans = [idx_s for idx_s, sp in enumerate(spans) if _normalize_pua_digits(sp.get("text", "")).strip()]
+            first_ne = non_empty_spans[0] if non_empty_spans else -1
+            last_ne = non_empty_spans[-1] if non_empty_spans else -1
+            first_is_num_span = (
+                len(non_empty_spans) >= 2
+                and bool(re.fullmatch(r"[1-9]\d{0,3}", _normalize_pua_digits(spans[first_ne].get("text", "")).strip()))
+            )
+            last_is_num_span = (
+                len(non_empty_spans) >= 2
+                and bool(re.fullmatch(r"[1-9]\d{0,3}", _normalize_pua_digits(spans[last_ne].get("text", "")).strip()))
+            )
+            for idx_s, sp in enumerate(spans):
                 t = _normalize_pua_digits(sp.get("text", ""))
                 if not t:
                     continue
@@ -169,6 +180,11 @@ def _extract_page_lines(page: Any) -> tuple[list[dict[str, Any]], float]:
                 sp_bbox = sp.get("bbox")
                 sp_dx0, _, sp_dx1, _ = _display_bbox(sp_bbox, rot_mat) if sp_bbox else (0.0, 0.0, 0.0, 0.0)
                 if prev_sp_x1 is not None and sp_bbox and (sp_dx0 - prev_sp_x1) >= 10.0:
+                    hf_pieces.append("   ")
+                elif prev_sp_x1 is not None and (
+                    (first_is_num_span and idx_s == non_empty_spans[1] and t[:1].isspace())
+                    or (last_is_num_span and idx_s == last_ne and hf_pieces and hf_pieces[-1][-1:].isspace())
+                ):
                     hf_pieces.append("   ")
                 # Preserve control/tab/em/en separators (e.g. InDesign right-indent tab \x1f, \u2002/\u2003),
                 # isolated PUA separator glyphs (e.g. OECD Wingdings pipe \uf07c), and >=2 spaces for edge page nums.

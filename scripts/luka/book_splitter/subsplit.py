@@ -6,6 +6,8 @@ import math
 import re
 from typing import Any
 
+from cjk_text import CJK_FILENAME_CHARS
+
 from .constants import (
     _CHAPTER_END_SECTION_RE,
     _STOPWORDS,
@@ -16,6 +18,16 @@ from .constants import (
     _normalize_text,
     _page_get_text_dict,
     _page_rotation_matrix,
+)
+
+_SUBSPLIT_HEADING_TEXT_RE = re.compile(rf"[A-Za-zÀ-Ỹ]{{3,}}|[{CJK_FILENAME_CHARS}]{{2,}}")
+_SUBSPLIT_STRUCT_BOLD_RE = re.compile(
+    r"^(?:§\s*\d+|(?:section|sec\.|article|art\.|doc(?:ument)?|no\.)\s+\d+|\d+[.)]\s+\S|\d+\.\d+\b|"
+    r"第\s*[0-9０-９一二三四五六七八九十]+\s*(?:章|節|节|部|編|编|篇)|"
+    r"제\s*[0-9０-９]+\s*(?:장|절|부|편)|"
+    r"[Ⅰ-Ⅹ]+(?:\.|\s)\s*\S|"
+    r"[\[\(【〈《]?\s*(?:부록|付録|附录)\s*[\-－–—0-9A-Z])",
+    re.IGNORECASE,
 )
 
 
@@ -145,7 +157,7 @@ def _find_best_subsplit_page(
             alnum_ratio = sum(1 for c in non_ws if c.isalnum()) / float(len(non_ws))
             if alnum_ratio < 0.55:
                 return False
-            return bool(re.search(r"[A-Za-zÀ-Ỹ]{3,}", t))
+            return bool(_SUBSPLIT_HEADING_TEXT_RE.search(t))
 
         best_p: int | None = None
         best_score = -1.0
@@ -181,13 +193,7 @@ def _find_best_subsplit_page(
                 and _is_valid_subsplit_heading(h["text"])
                 and (
                     h["size"] >= body_size * 1.04
-                    or bool(
-                        re.match(
-                            r"^(?:§\s*\d+|(?:section|sec\.|article|art\.|doc(?:ument)?|no\.)\s+\d+|\d+[.)]\s+\S|\d+\.\d+\b)",
-                            str(h["text"]).strip(),
-                            re.IGNORECASE,
-                        )
-                    )
+                    or bool(_SUBSPLIT_STRUCT_BOLD_RE.match(str(h["text"]).strip()))
                 )
             ]
             if not top_bold:
