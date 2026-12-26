@@ -2,6 +2,14 @@
 
 Phiên bản hiện tại của Skill ghi trong tệp [version.txt](./version.txt). Bản phát hành đầy đủ xem tại [GitHub Releases](https://github.com/kiencang/cjk-skill-luka-loop/releases).
 
+## [0.3.5] - 2026-12-26
+- **Nâng độ chính xác bộ tách hình trên tài liệu Trung–Nhật–Hàn (cho cả bộ PyMuPDF lẫn bộ dự phòng trên Gemini Task):**
+  - **Sửa lỗi lệch khung ảnh ở bộ dự phòng với PDF xuất từ InDesign / có lề xén in ấn (`MediaBox` gốc khác `0`):** hình vẽ vector, bóng nền và vùng cắt nay khớp sát tọa độ với PyMuPDF thay vì bị trượt khung (độ đồng nhất trên sách trắng CNTT Nhật Bản tăng từ 4,1% lên 94,4%, kéo nhóm sách Nhật lên 88,7%).
+  - **Không còn hút nhầm dòng thân bài hay tiêu đề mục CJK vào khung hình, và lọc sạch bảng chữ thuần bị tách nhầm thành ảnh:** bộ tách hình tính đúng mật độ chữ cho văn bản Trung–Nhật–Hàn không khoảng trắng, giữ sạch mép ảnh ở các báo cáo/sách trắng khí tượng–kinh tế, đồng thời bảo toàn các biểu đồ đóng khung có chú thích nằm bên trong viền, biểu đồ cột nhiều màu, bản đồ vector và biểu đồ kèm phụ đề tóm tắt hoặc tiểu mục toàn chiều rộng (`（１）`, `（２）`).
+  - **Cứu các biểu đồ cột có số hiệu cách tên hình một khoảng tab cùng hàng (`圖3-2   歷年產檢平均利用率`):** nhãn số và tên hình được ghép thành chú thích đầy đủ để biểu đồ không bị nhầm thành bảng và giữ trọn nội dung chú thích.
+  - **Phân biệt chuẩn hơn giữa chú thích thật và câu văn trích dẫn hình/bảng CJK:** xử lý chữ dùng bộ thủ Khang Hi (như `展⽰了`), trợ từ Nhật/Hàn/Trung đứng sau `Fig. N` / `Table N` (`Fig. 12 に移動…`, `図7 にQR…`, `Fig. 1은…`), tham chiếu kết bằng dấu đóng ngoặc (`图2-16）`, `図（２））`) và dấu kết câu `。！？`.
+  - Kiểm chứng trên 66 tài liệu PDF Trung–Nhật–Hàn (57 bài báo/báo cáo + 9 cuốn sách dày, 2.023 trang × 2 bộ tách hình) kèm soi đối chiếu trực tiếp bằng mắt: 0 lỗi treo/crash, toàn bộ 428 test đơn vị và bản gộp đạt 100%.
+
 ## [0.3.4] - 2026-12-26
 - Chuẩn hóa cách diễn đạt mục tên người, địa danh và ví dụ chữ đa âm trong hướng dẫn dịch tiếng Trung (`si_translation_zh.md`) theo hướng trung lập về ngôn ngữ học; các quy tắc kỹ thuật dịch thuật không thay đổi.
 
