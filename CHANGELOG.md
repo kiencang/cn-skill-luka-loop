@@ -2,6 +2,13 @@
 
 Phiên bản hiện tại của Skill ghi trong tệp [version.txt](./version.txt). Bản phát hành đầy đủ xem tại [GitHub Releases](https://github.com/kiencang/cjk-skill-luka-loop/releases).
 
+## [0.3.2] - 2026-12-26
+- **Nâng độ chính xác khi chia sách lớn tiếng Nhật và tiếng Hàn thành các chương:**
+  - **Nhận diện mục lục in sạch và chắc hơn:** không còn nhận nhầm bảng số liệu thương mại/thống kê không có mục lục thành trang mục lục; loại bỏ bảng danh mục chuyên mục và hộp trích dẫn (`コラム目次`, `コラム索引`, `글상자 차례`); lọc sạch dải chữ chỉ mục dọc chạy ngoài mép trang ở sách trắng Nhật; nhận thêm trang cuối mục lục dùng dấu gạch dưới (`참고문헌_127`, `부록_139`); và không còn cảnh báo nhầm trang danh mục bảng tiếng Hàn dùng đường chấm dẫn của HWP là trang lỗi chữ.
+  - **Mở đúng cây bookmark và căn trang chính xác từng trang:** tự mở qua các nút bọc nhiều lớp từ phần mềm HWP (`책갈피`), tách đúng các chương nằm dưới `第1部`/`第2部` mà không để phần mở đầu nuốt nhầm Phần 1 khi trang đầu phần đánh số La Mã; nhận diện số trang có gạch dưới ở chân trang và tiêu đề chạy đầu trang kiểu Hàn Quốc để căn điểm cắt khớp chính xác.
+  - **Chia nhỏ chương dài và phân loại đầu/cuối sách gọn hơn:** chương dài trên 100 trang được cắt tại đúng tiêu đề con tiếng Trung/Nhật/Hàn thay vì cắt cứng ở giữa chương; gom đúng các mục hậu phụ mang ký hiệu trang trí hoặc tên chuẩn Nhật–Hàn (`[부록]`, `❙참고문헌❙`, `用語の説明`, `解答例`, `付属統計資料`, `裏表紙`, `ABSTRACT` cuối sách…) vào phần cuối sách trong khi vẫn giữ gọn phần tóm tắt đầu sách (`국문요약(full version)`).
+  - Kiểm chứng trên 60 cuốn sách dày (hơn 18.200 trang) từ 28 cơ quan, viện nghiên cứu và trường đại học Nhật–Hàn cùng 9 cuốn sách tiếng Trung (kèm đối chiếu trực tiếp bằng mắt các trang cắt): sửa triệt để các ca lệch cắt và 0 hồi quy.
+
 ## [0.3.1] - 2026-12-26
 - Bước chuẩn bị đầu phiên không còn đoán ngôn ngữ nguồn theo tên tệp PDF: chỉ nạp trước chỉ dẫn dịch khi người dùng nêu rõ ngôn ngữ trong câu lệnh; nếu chỉ gõ `Dịch sang tiếng Việt.`, skill luôn xác định ngôn ngữ Trung / Nhật / Hàn từ nội dung 5 trang thân bài để tránh chọn nhầm khi tên tệp đặt bằng ngôn ngữ khác.
 
