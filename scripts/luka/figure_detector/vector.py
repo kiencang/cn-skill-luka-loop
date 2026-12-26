@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 import sys
 from functools import cached_property
 
@@ -32,6 +33,7 @@ from .model import (
     FilterDecision,
     PageContext,
     PageTableInfo,
+    count_words,
     pymupdf,
 )
 from .text import (
@@ -42,6 +44,10 @@ from .text import (
 
 
 _WORD_BAND_PT = 16.0
+_CHART_FOOTER_NOTE_RE = re.compile(
+    r"^(?:[※＊*]\s*\d*|注\s*[：:.\d]|註\s*[：:.\d]|[（(]?\s*(?:出典|出所|資料|来源|資料來源|출처|Source|Note)\s*[）):：])",
+    re.IGNORECASE,
+)
 
 
 def _build_word_bands(word_rects: list[pymupdf.Rect]) -> dict[int, list[tuple[float, float, pymupdf.Rect]]]:
@@ -298,11 +304,23 @@ class _ClusterFeatures:
 
     @cached_property
     def has_fig_cap(self) -> bool:
-        """A figure caption sits below/above the cluster (side captions do not count)."""
+        """A figure caption sits below/above the cluster, or inside its top/bottom banner (framed figure card)."""
         cap_idx, cap_side, _ = _match_caption_scored(
             self.rect, self.ctx.fig_captions, self.ctx.text_blocks, cfg=self.cfg
         )
-        return cap_idx is not None and cap_side != "side"
+        if cap_idx is not None and cap_side != "side":
+            return True
+        if any(
+            (self.rect & tc.rect).get_area() >= 0.65 * max(1.0, tc.rect.get_area())
+            for tc in self.ctx.tab_captions
+        ):
+            return False
+        band = max(48.0, 0.30 * self.rect.height)
+        return any(
+            (self.rect & fc.rect).get_area() >= 0.65 * max(1.0, fc.rect.get_area())
+            and (fc.rect.y0 <= self.rect.y0 + band or fc.rect.y1 >= self.rect.y1 - band)
+            for fc in self.ctx.fig_captions
+        )
 
     @cached_property
     def has_tab_cap(self) -> bool:
@@ -328,8 +346,12 @@ class _ClusterFeatures:
 
     @cached_property
     def curve_count(self) -> int:
-        """Curves/diagonals inside the cluster, capped at 12 (one pass serves all thresholds below)."""
-        return _count_non_grid_detail(self.filtered_drawings, self.rect, limit=12)
+        """Curves/diagonals inside the cluster, capped at 30 (one pass serves all thresholds below)."""
+        return _count_non_grid_detail(self.filtered_drawings, self.rect, limit=30)
+
+    @property
+    def has_curves_30(self) -> bool:
+        return self.curve_count >= 30
 
     @property
     def has_curves_12(self) -> bool:
@@ -344,20 +366,44 @@ class _ClusterFeatures:
         return self.curve_count >= 1
 
     @cached_property
+    def has_colored_bars(self) -> bool:
+        """True when the cluster contains >= 8 saturated colored filled data bars/patches (bar/stacked chart)."""
+        n = 0
+        max_bar_w = 0.50 * max(1.0, self.rect.width)
+        for dr in self.inside_drawings:
+            fill = dr.get("fill")
+            if not fill or len(fill) != 3 or (max(fill) - min(fill)) <= 0.12:
+                continue
+            items = dr.get("items") or ()
+            re_items = [it for it in items if it[0] in ("re", "qu")]
+            if re_items:
+                for it in re_items:
+                    sub_r = it[1]
+                    w = abs(sub_r.x1 - sub_r.x0) if hasattr(sub_r, "x0") else 0.0
+                    if w <= max_bar_w:
+                        n += 1
+            else:
+                # Polygon bars drawn with lineto segments (e.g. Excel/Matplotlib compound bar paths)
+                n += max(1, sum(1 for it in items if it[0] == "l") // 3)
+            if n >= 8:
+                return True
+        return False
+
+    @cached_property
     def txt(self) -> str:
         return self.ctx.page.get_text("text", clip=self.rect).strip()
 
     @cached_property
     def word_count(self) -> int:
-        return len(self.txt.split())
+        return count_words(self.txt)
 
     @cached_property
     def non_tick_word_count(self) -> int:
         """Word count, ignoring axis tick values (numbers, units) inside curve-rich plots."""
-        tokens = self.txt.split()
         if self.has_curves_12:
-            return sum(1 for tok in tokens if not _TICK_TOKEN_RE.match(tok))
-        return len(tokens)
+            non_tick = " ".join(tok for tok in self.txt.split() if not _TICK_TOKEN_RE.match(tok))
+            return count_words(non_tick)
+        return self.word_count
 
     @cached_property
     def is_captioned_strip(self) -> bool:
@@ -425,14 +471,21 @@ def _reject_inner_table_caption(f: _ClusterFeatures) -> FilterDecision | None:
 
 def _reject_excessive_words(f: _ClusterFeatures) -> FilterDecision | None:
     """Too much (non-tick) text for any figure."""
-    if f.non_tick_word_count > f.cfg.max_vector_words:
+    limit = f.cfg.max_vector_words
+    if f.has_fig_cap and not f.has_tab_cap and f.has_curves_12:
+        limit = max(limit, 320)
+    if f.non_tick_word_count > limit:
         return FilterDecision(False, "reject:excessive_words")
     return None
 
 
 def _reject_uncaptioned_high_words(f: _ClusterFeatures) -> FilterDecision | None:
     """Too much (non-tick) text for a figure without a caption."""
-    if f.non_tick_word_count > f.cfg.max_uncaptioned_vector_words and not f.has_fig_cap:
+    if f.has_fig_cap:
+        return None
+    if (getattr(f, "has_curves_30", False) or getattr(f, "has_colored_bars", False)) and f.non_tick_word_count <= 150:
+        return None
+    if f.non_tick_word_count > f.cfg.max_uncaptioned_vector_words:
         return FilterDecision(False, "reject:uncaptioned_high_words")
     return None
 
@@ -482,16 +535,22 @@ def _reject_prose_box(f: _ClusterFeatures) -> FilterDecision | None:
         if tb.kind == "text"
         and (tb.rect & f.rect).get_area() > 0.5 * tb.rect.get_area()
         and not _is_short_axis_label(tb, vertical_ok=True)
+        and not (f.has_fig_cap and tb.rows <= 2 and _CHART_FOOTER_NOTE_RE.match(tb.text.strip()))
     ]
     long_blocks = [
         tb
         for tb in prose_inside
-        if sum(1 for tok in tb.text.split() if not _TICK_TOKEN_RE.match(tok)) >= 12
+        if count_words(" ".join(tok for tok in tb.text.split() if not _TICK_TOKEN_RE.match(tok))) >= 12
     ]
     is_prose_callout = len(long_blocks) >= 2 or any(
-        sum(1 for tok in tb.text.split() if not _TICK_TOKEN_RE.match(tok)) >= 40 for tb in long_blocks
+        count_words(" ".join(tok for tok in tb.text.split() if not _TICK_TOKEN_RE.match(tok))) >= 40
+        for tb in long_blocks
     )
-    if is_prose_callout and not (f.has_fig_cap and not f.has_tab_cap and f.has_curves_12):
+    if is_prose_callout and not (
+        (f.has_fig_cap and not f.has_tab_cap and (f.has_curves_12 or getattr(f, "has_colored_bars", False)))
+        or (not f.has_tab_cap and getattr(f, "has_curves_30", False) and f.non_tick_word_count <= 100)
+        or (not f.has_tab_cap and getattr(f, "has_colored_bars", False) and f.non_tick_word_count <= 150)
+    ):
         return FilterDecision(False, "reject:prose_box")
     return None
 

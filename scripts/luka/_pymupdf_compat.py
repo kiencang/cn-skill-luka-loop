@@ -1125,6 +1125,24 @@ def _chars_to_dict(chars: list[dict], pw: float, ph: float) -> dict[str, Any]:
     return {"width": pw, "height": ph, "blocks": blocks}
 
 
+def _media_crop_inset(pp) -> tuple[float, float]:
+    """Top-left offset of `pp.bbox` relative to its root page's MediaBox in top-down points.
+
+    `pdfminer.PDFPageInterpreter.process_page()` already translates raw PDF coordinates by the
+    MediaBox origin (and page rotation), placing the MediaBox at `(0, 0, media_w, media_h)`.
+    `pdfplumber`'s `pp.bbox` retains the raw MediaBox origin, so subtracting `pp.bbox[:2]`
+    directly would double-shift pages with non-zero MediaBox origins (e.g. InDesign bleed PDFs).
+    """
+    bbox = getattr(pp, "bbox", None)
+    if not bbox or len(bbox) != 4:
+        return (0.0, 0.0)
+    root = getattr(pp, "root_page", pp)
+    root_mb = getattr(root, "mediabox", None) or getattr(pp, "mediabox", None)
+    if root_mb and len(root_mb) == 4:
+        return (float(bbox[0]) - float(root_mb[0]), float(bbox[1]) - float(root_mb[1]))
+    return (float(bbox[0]), float(bbox[1]))
+
+
 def _extract_drawings_with_clips(
     pp, shadings_out: list[Rect] | None = None
 ) -> list[tuple[dict[str, Any], Rect | None]] | None:
@@ -1154,9 +1172,7 @@ def _extract_drawings_with_clips(
         media_h = mw if rot in (90, 270) else mh
     else:
         media_h = float(pp.height)
-    bbox = getattr(pp, "bbox", None)
-    crop_dx = float(bbox[0]) if bbox and len(bbox) == 4 else 0.0
-    crop_dy = float(bbox[1]) if bbox and len(bbox) == 4 else 0.0
+    crop_dx, crop_dy = _media_crop_inset(pp)
 
     def _to_td(pt: tuple[float, float]) -> tuple[float, float]:
         return (float(pt[0]) - crop_dx, media_h - float(pt[1]) - crop_dy)
@@ -1492,9 +1508,10 @@ def _extract_clipped_char_keys(pp, rsrcmgr: Any = None) -> dict[tuple[str, float
         media_h = mw if rot in (90, 270) else mh
     else:
         media_h = by1
+    crop_dx, crop_dy = _media_crop_inset(pp)
 
     def _to_td(pt: tuple[float, float]) -> tuple[float, float]:
-        return (pt[0] - bx0, media_h - pt[1] - by0)
+        return (pt[0] - crop_dx, media_h - pt[1] - crop_dy)
 
     def _inter(a: tuple[float, float, float, float] | None, b: tuple[float, float, float, float] | None):
         if a is None:
@@ -1994,9 +2011,13 @@ class Page:
                     ]
                 self._drawings_cache = clipped_entries
             else:
+                dx, dy = self._crop_offset(pp)
                 out: list[tuple[dict[str, Any], Rect | None]] = []
                 for r in pp.rects or []:
-                    x0, y0, x1, y1 = float(r["x0"]), float(r["top"]), float(r["x1"]), float(r["bottom"])
+                    x0 = float(r["x0"]) - dx
+                    y0 = float(r["top"]) - dy
+                    x1 = float(r["x1"]) - dx
+                    y1 = float(r["bottom"]) - dy
                     rc = Rect(x0, y0, x1, y1)
                     has_stroke = bool(r.get("stroke", True)) and r.get("stroking_color") is not None
                     has_fill = bool(r.get("fill", False)) and r.get("non_stroking_color") is not None
@@ -2015,7 +2036,10 @@ class Page:
                         "stroke_opacity": 1.0,
                     }, None))
                 for ln in pp.lines or []:
-                    x0, y0, x1, y1 = float(ln["x0"]), float(ln["top"]), float(ln["x1"]), float(ln["bottom"])
+                    x0 = float(ln["x0"]) - dx
+                    y0 = float(ln["top"]) - dy
+                    x1 = float(ln["x1"]) - dx
+                    y1 = float(ln["bottom"]) - dy
                     rc = Rect(min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1))
                     col = _norm_color(ln.get("stroking_color"))
                     if col is None:
@@ -2032,14 +2056,17 @@ class Page:
                         "stroke_opacity": 1.0,
                     }, None))
                 for cv in pp.curves or []:
-                    x0, y0, x1, y1 = float(cv["x0"]), float(cv["top"]), float(cv["x1"]), float(cv["bottom"])
+                    x0 = float(cv["x0"]) - dx
+                    y0 = float(cv["top"]) - dy
+                    x1 = float(cv["x1"]) - dx
+                    y1 = float(cv["bottom"]) - dy
                     rc = Rect(x0, y0, x1, y1)
                     has_stroke = bool(cv.get("stroke", True)) and cv.get("stroking_color") is not None
                     has_fill = bool(cv.get("fill", False)) and cv.get("non_stroking_color") is not None
                     if not has_stroke and not has_fill:
                         continue
                     kind = "fs" if (has_stroke and has_fill) else ("f" if has_fill else "s")
-                    pts = cv.get("pts") or []
+                    pts = [(float(p[0]) - dx, float(p[1]) - dy) for p in (cv.get("pts") or [])]
                     raw_path = cv.get("path") or []
                     has_bezier = any(op and op[0] in ("c", "v", "y") for op in raw_path)
                     items: list[tuple] = []

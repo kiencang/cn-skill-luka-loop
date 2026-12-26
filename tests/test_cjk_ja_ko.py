@@ -187,6 +187,131 @@ class TestJapaneseAndKoreanPageDetection(unittest.TestCase):
         self.assertIsNotNone(candidates[0].caption_idx)
         self.assertIn("[그림 3-1]", ctx.fig_captions[candidates[0].caption_idx].text)
 
+    def test_cjk_caption_prose_edge_cases_and_section_headings(self) -> None:
+        from figure_detector.model import _SECTION_HEADING_RE, TextBlock
+        from figure_detector.text import _is_short_axis_label, _merge_caption_continuations
+
+        # Kangxi radicals (U+2F70 ⽰ -> 示, U+2F64 ⽤ -> 用) are NFKC-folded before matching.
+        self.assertEqual(fd._classify_text_block("图6.4.2展\u2f70了使\u2f641×1卷积核的效果。"), "text")
+        self.assertEqual(fd._classify_text_block("图1 卷积核\u2f64法示意"), "fig_caption")
+
+        # CJK particles/prose after English Fig./Table labels vs genuine CJK titles after English labels.
+        for prose in (
+            "Fig. 12 に移動の軌跡を示す。",
+            "Fig. 3 は本手法の構成を示す。",
+            "Fig. 4 の結果より明らかである。",
+            "Table 2 では実験条件をまとめる。",
+            "図7 にQR コードの広がり状況を示す。",
+            "Fig. 1은 실험 결과를 보여준다.",
+            "Fig. 2展示了模型结构。",
+            "図（２））、返済額は増加する。",
+            "图2-16）",
+            "그림 3-1)에서 볼 수 있듯이",
+            "图2统计了数据期刊的分布情况。",
+            "表3总结了主要实验参数。",
+        ):
+            with self.subTest(prose=prose):
+                self.assertEqual(fd._classify_text_block(prose), "text")
+
+        for cap, expected in (
+            ("Fig. 1 制御バリア関数の概念図", "fig_caption"),
+            ("Fig. 1 はりの曲げ応力分布", "fig_caption"),
+            ("Fig. 1 より高い精度のモデル", "fig_caption"),
+            ("Fig. 1 中国经济发展趋势", "fig_caption"),
+            ("Fig. 1 가격제도 정의 및 특징", "fig_caption"),
+            ("图2 统计结果", "fig_caption"),
+            ("表3 报告摘要", "tab_caption"),
+        ):
+            with self.subTest(cap=cap):
+                self.assertEqual(fd._classify_text_block(cap), expected)
+
+        # CJK section headings vs numeric unit labels.
+        for heading in ("2.1.1 世界と日本における二酸化炭素", "第1章 概要", "四、2000—2024年气候变化", "はじめに"):
+            self.assertTrue(_SECTION_HEADING_RE.match(heading), heading)
+        for non_heading in ("1.5 億円", "2.3 万人", "1. 入力"):
+            self.assertFalse(_SECTION_HEADING_RE.match(non_heading), non_heading)
+
+        # CJK word_count keeps body lines out of short-axis-label classification.
+        zh_body = TextBlock(pymupdf.Rect(70, 200, 420, 214), "北方大部地区（图1.9右）气温偏高。", "text", rows=1)
+        self.assertGreaterEqual(zh_body.word_count, 8)
+        self.assertFalse(_is_short_axis_label(zh_body))
+
+        # CJK sentence-ending caption stops vertical continuation merge.
+        cap_blk = TextBlock(pymupdf.Rect(70, 300, 320, 315), "图1 区域气候变化示意图。", "fig_caption", rows=1)
+        body_blk = TextBlock(pymupdf.Rect(70, 318, 340, 333), "由图可见北方地区气温明显上升。", "text", rows=1)
+        merged_stop = _merge_caption_continuations([cap_blk, body_blk], [])
+        self.assertEqual(len(merged_stop), 2)
+
+        # Bare caption label + tab gap on same row merges with its title, but NOT with prose.
+        bare = TextBlock(pymupdf.Rect(63.2, 374.4, 90.2, 404.3), "圖3-2", "fig_caption", rows=1)
+        title = TextBlock(pymupdf.Rect(110.1, 373.4, 211.3, 404.8), "歷年產檢平均利用率", "text", rows=1)
+        merged_tab = _merge_caption_continuations([bare, title], [])
+        self.assertEqual(len(merged_tab), 1)
+        self.assertEqual(merged_tab[0].kind, "fig_caption")
+        self.assertEqual(merged_tab[0].text, "圖3-2 歷年產檢平均利用率")
+        self.assertAlmostEqual(merged_tab[0].rect.x1, 211.3, places=1)
+
+        bare_en = TextBlock(pymupdf.Rect(60.0, 200.0, 95.0, 214.0), "Fig. 12", "fig_caption", rows=1)
+        ja_tail = TextBlock(pymupdf.Rect(110.0, 200.0, 260.0, 214.0), "に移動の軌跡を示す。", "text", rows=1)
+        not_merged = _merge_caption_continuations([bare_en, ja_tail], [])
+        self.assertEqual(len(not_merged), 2)
+
+    def test_cjk_heading_and_body_line_do_not_bleed_into_figure_and_tab_caption_links(self) -> None:
+        doc = pymupdf.open()
+        page = doc.new_page(width=595, height=842)
+        # Heading and CJK prose line sit just 10 pt above the chart: Phase 6 must not pull them in.
+        page.insert_text((72, 130), "2.1.1 世界と日本における二酸化炭素", fontname="japan", fontsize=11)
+        page.insert_text((72, 152), "北方大部地区气温变化趋势明显偏高（图1.9右）。", fontname="china-s", fontsize=10)
+        self._draw_chart(page)
+        # Bare caption label separated from its same-row title by a 20 pt tab stop.
+        page.insert_text((130, 405), "圖3-2", fontname="china-t", fontsize=10)
+        page.insert_text((180, 405), "歷年產檢平均利用率", fontname="china-t", fontsize=10)
+        ctx, candidates, _ = _run_page_pipeline(page)
+        doc.close()
+        self.assertEqual(len(candidates), 1)
+        cand = candidates[0]
+        self.assertGreater(cand.rect.y0, 158.0, f"heading/body line bled into figure: {cand.rect}")
+        self.assertIsNotNone(cand.caption_idx)
+        self.assertIn("歷年產檢平均利用率", ctx.fig_captions[cand.caption_idx].text)
+
+    def test_framed_cjk_chart_with_inner_caption_and_subtitle_panels(self) -> None:
+        doc = pymupdf.open()
+        page = doc.new_page(width=595, height=842)
+        # Framed figure card containing its own caption, date ticks, and chart source/note footers.
+        shape = page.new_shape()
+        shape.draw_rect(pymupdf.Rect(60, 80, 520, 300))
+        for i in range(6):
+            shape.draw_rect(pymupdf.Rect(100 + i * 55, 220 - i * 15, 130 + i * 55, 245))
+        shape.draw_line((90, 245), (460, 245))
+        shape.finish(color=(0, 0, 0), fill=(0.25, 0.5, 0.8))
+        shape.commit()
+        page.insert_text((72, 96), "図表Ⅰ-1-1-12 クラウドサービスの利用状況の推移", fontname="japan", fontsize=9.5)
+        page.insert_text((95, 260), "2019年5月 2020年5月 2021年5月 2022年5月 2023年5月 2024年5月", fontname="japan", fontsize=7.5)
+        page.insert_text((72, 276), "※全社での利用と一部事業所または部門での利用を合計した値である", fontname="japan", fontsize=7.5)
+        page.insert_text((72, 290), "（出典）総務省「通信利用動向調査」を基に作成", fontname="japan", fontsize=7.5)
+
+        # Body paragraph separating the two figures, then an above-figure caption + subtitle + subpanel + unit.
+        page.insert_text((72, 330), "我が国経済においては、賃上げや設備投資が堅調に推移しており、成長軌道が維持されている。", fontname="japan", fontsize=10)
+        page.insert_text((72, 380), "第１－１－２図　ＧＤＰギャップ・潜在成長率の動向", fontname="japan", fontsize=9.5)
+        page.insert_text((100, 394), "ＧＤＰギャップは振れを伴いながらも改善傾向。潜在成長率は低位にとどまる。", fontname="japan", fontsize=8.5)
+        page.insert_text((72, 408), "（１）実質ＧＤＰと潜在ＧＤＰの推移", fontname="japan", fontsize=8.5)
+        page.insert_text((100, 420), "（実質ＧＤＰに対する前期比寄与度、％）", fontname="japan", fontsize=8.0)
+        shape2 = page.new_shape()
+        for i in range(5):
+            shape2.draw_rect(pymupdf.Rect(140 + i * 55, 500 - i * 18, 175 + i * 55, 560))
+        shape2.draw_line((130, 560), (440, 560))
+        shape2.draw_line((130, 560), (130, 435))
+        shape2.finish(color=(0, 0, 0), fill=(0.2, 0.45, 0.75))
+        shape2.commit()
+
+        ctx, candidates, _ = _run_page_pipeline(page)
+        doc.close()
+        self.assertEqual(len(candidates), 2, [c.rect for c in candidates])
+        # Second figure (lower) must link to 第１－１－２図 across the subtitle & subpanel lines.
+        lower = max(candidates, key=lambda c: c.rect.y0)
+        self.assertIsNotNone(lower.caption_idx)
+        self.assertIn("第１－１－２図", ctx.fig_captions[lower.caption_idx].text)
+
 
 class TestCjkFilenamesSlugsAndManifest(unittest.TestCase):
     def test_strip_latin_diacritics_preserves_kana_dakuten_and_hangul(self) -> None:

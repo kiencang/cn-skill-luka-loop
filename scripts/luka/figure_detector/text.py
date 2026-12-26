@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import math
 import time
+import unicodedata
 from collections.abc import Callable
 
 from .geometry import (
     _horiz_overlap,
+    _vert_overlap,
 )
 from .model import (
+    _CJK_PROSE_AFTER_EN_LABEL_RE,
     _COMMA_PROSE_AFTER_NUM_RE,
     _FIG_CAPTION_RE,
     _INLINE_REF_AFTER_NUM_RE,
@@ -32,6 +35,7 @@ from .model import (
     PageContext,
     TextBlock,
     _ensure_pymupdf,
+    count_words,
     pymupdf,
 )
 
@@ -55,6 +59,8 @@ def _is_prose_after_label(cleaned: str, label_end: int) -> bool:
         return True
     if _PROSE_AFTER_NUM_RE.match(tail) or _COMMA_PROSE_AFTER_NUM_RE.match(tail):
         return True
+    if _CJK_PROSE_AFTER_EN_LABEL_RE.match(tail):
+        return True
     return bool(
         _PLURAL_CAPTION_NOUN_RE.match(cleaned) and _PLURAL_PROSE_AFTER_NUM_RE.match(tail)
     )
@@ -62,7 +68,7 @@ def _is_prose_after_label(cleaned: str, label_end: int) -> bool:
 
 def _classify_text_block(text: str) -> str:
     """Classify a text block as figure caption, table caption, or regular text."""
-    collapsed = _clean_text(text)
+    collapsed = unicodedata.normalize("NFKC", _clean_text(text))
     if not collapsed:
         return "text"
     cleaned = _LEAD_TRIM_RE.sub("", collapsed)
@@ -88,6 +94,26 @@ def _classify_text_block(text: str) -> str:
     if ko_tab and not _KO_PROSE_AFTER_NUM_RE.match(cleaned[ko_tab.end() :]):
         return "tab_caption"
     return "text"
+
+
+def _is_bare_caption_label(text: str) -> bool:
+    """Return True when `text` contains only a caption prefix/number (e.g. `圖3-2`, `Figure 1:`) and no title."""
+    collapsed = unicodedata.normalize("NFKC", _clean_text(text))
+    if not collapsed:
+        return False
+    cleaned = _LEAD_TRIM_RE.sub("", collapsed)
+    for rx in (
+        _FIG_CAPTION_RE,
+        _TAB_CAPTION_RE,
+        _ZH_FIG_CAPTION_RE,
+        _ZH_TAB_CAPTION_RE,
+        _KO_FIG_CAPTION_RE,
+        _KO_TAB_CAPTION_RE,
+    ):
+        m = rx.match(cleaned)
+        if m and not cleaned[m.end() :].strip(" :：.．-–—|"):
+            return True
+    return False
 
 
 def _split_dict_block(blk: dict, cfg: DetectorConfig = DEFAULT_CONFIG) -> list[TextBlock]:
@@ -170,11 +196,55 @@ def _merge_caption_continuations(
     rules: list[pymupdf.Rect],
     cfg: DetectorConfig = DEFAULT_CONFIG,
 ) -> list[TextBlock]:
-    """Re-attach continuation lines of a multi-line caption split into adjacent dict blocks."""
+    """Re-attach same-row titles after bare caption labels and continuation lines split into adjacent blocks."""
     if len(blocks) < 2:
         return blocks
 
     consumed: set[int] = set()
+
+    # Pass 1: bare caption label ("圖3-2", "Figure 2:") separated by a tab/badge gap from its same-row title.
+    for i, cap in enumerate(blocks):
+        if i in consumed or cap.kind not in ("fig_caption", "tab_caption") or not _is_bare_caption_label(cap.text):
+            continue
+        best_j: int | None = None
+        best_gap_x = 32.1
+        cap_cy = 0.5 * (cap.rect.y0 + cap.rect.y1)
+        for j, nxt in enumerate(blocks):
+            if j == i or j in consumed or nxt.kind != "text":
+                continue
+            gap_x = nxt.rect.x0 - cap.rect.x1
+            if not (-2.0 <= gap_x <= 32.0):
+                continue
+            min_h = max(1.0, min(cap.rect.height, nxt.rect.height))
+            if _vert_overlap(cap.rect, nxt.rect) < 0.4 * min_h:
+                continue
+            nxt_cy = 0.5 * (nxt.rect.y0 + nxt.rect.y1)
+            if abs(cap_cy - nxt_cy) > 0.6 * max(cap.rect.height, nxt.rect.height):
+                continue
+            if nxt.rows > 3 or nxt.word_count > 45:
+                continue
+            if any(
+                rr.width <= 4.0
+                and cap.rect.x1 - 1.0 <= rr.x0 <= nxt.rect.x0 + 1.0
+                and _vert_overlap(rr, cap.rect | nxt.rect) >= 0.4 * cap.rect.height
+                for rr in rules
+            ):
+                continue
+            candidate_text = cap.text.rstrip() + " " + nxt.text.lstrip()
+            if _classify_text_block(candidate_text) != cap.kind:
+                continue
+            if gap_x < best_gap_x:
+                best_gap_x = gap_x
+                best_j = j
+        if best_j is not None:
+            nxt = blocks[best_j]
+            cap.rect = cap.rect | nxt.rect
+            cap.text = cap.text.rstrip() + " " + nxt.text.lstrip()
+            cap.word_count = count_words(cap.text)
+            cap.rows = max(cap.rows, nxt.rows)
+            consumed.add(best_j)
+
+    # Pass 2: vertical continuation lines below a caption.
     changed = True
     while changed:
         changed = False
@@ -182,9 +252,9 @@ def _merge_caption_continuations(
             if i in consumed or cap.kind not in ("fig_caption", "tab_caption"):
                 continue
             cap_clean = _clean_text(cap.text)
-            cap_ends_sentence = cap_clean.endswith((".", "!", "?"))
+            cap_ends_sentence = cap_clean.endswith((".", "!", "?", "。", "！", "？"))
 
-            best_j: int | None = None
+            best_j = None
             best_gap = cfg.caption_cont_max_gap_y + 0.1
             for j, nxt in enumerate(blocks):
                 if j == i or j in consumed or nxt.kind != "text":
@@ -218,7 +288,7 @@ def _merge_caption_continuations(
                 nxt = blocks[best_j]
                 cap.rect = cap.rect | nxt.rect
                 cap.text = cap.text.rstrip() + "\n" + nxt.text.lstrip()
-                cap.word_count = len(cap.text.split())
+                cap.word_count = count_words(cap.text)
                 consumed.add(best_j)
                 changed = True
 
@@ -329,20 +399,37 @@ def _is_short_axis_label(tb: TextBlock, vertical_ok: bool = False) -> bool:
     if not cleaned or _SECTION_HEADING_RE.match(cleaned):
         return False
     tokens = cleaned.split()
+    n_words = count_words(cleaned)
+    ends_sentence = cleaned.endswith((".", "。", "！", "？", "；"))
     if vertical_ok and tb.rect.width <= 32.0 and (
-        tb.rect.height >= 1.4 * tb.rect.width or (tb.rect.height <= 42.0 and len(tokens) <= 8)
+        tb.rect.height >= 1.4 * tb.rect.width or (tb.rect.height <= 42.0 and n_words <= 8)
     ):
         return True
-    if tb.rect.height <= 30.0 and len(tokens) <= 4 and not cleaned.endswith("."):
+    if tb.rect.height <= 30.0 and n_words <= 4 and not ends_sentence:
         return True
     # Narrow inline math/chemical/axis label whose subscripts/superscripts split into extra short tokens
-    if tb.rect.width <= 115.0 and tb.rect.height <= 26.0 and len(tokens) <= 10 and not cleaned.endswith("."):
+    if tb.rect.width <= 115.0 and tb.rect.height <= 26.0 and n_words <= 10 and not ends_sentence:
         return True
     if tb.rect.height <= 26.0 and len(tokens) <= 12:
         tick_hits = sum(1 for tok in tokens if _TICK_TOKEN_RE.match(tok))
         if tick_hits >= max(2, int(math.ceil(0.60 * len(tokens)))):
             return True
-    if tb.rect.height <= 26.0 and len(tokens) <= 16 and _SUBPANEL_LABEL_RE.match(cleaned):
+    if (
+        tb.rect.height <= 26.0
+        and (n_words <= 16 or (tb.rows == 1 and n_words <= 28 and not ends_sentence))
+        and _SUBPANEL_LABEL_RE.match(cleaned)
+    ):
+        return True
+    if (
+        tb.rows == 1
+        and tb.rect.height <= 18.0
+        and n_words <= 14
+        and not ends_sentence
+        and (
+            (cleaned.startswith("（") and cleaned.endswith("）"))
+            or (cleaned.startswith("(") and cleaned.endswith(")"))
+        )
+    ):
         return True
     return False
 

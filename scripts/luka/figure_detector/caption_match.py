@@ -107,7 +107,7 @@ def _match_caption_scored(
                 if (
                     cr.y1 <= rect.y0
                     and 0.0 <= tb.rect.y0 - cr.y1 <= 10.0
-                    and tb.word_count <= 14
+                    and (tb.word_count <= 14 or (tb.rows <= 2 and tb.word_count <= 32))
                     and tb.rect.height <= 26.0
                     and _horiz_overlap(tb.rect, cr) >= 20.0
                 ):

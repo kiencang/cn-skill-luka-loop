@@ -30,6 +30,7 @@ from .model import (
     DetectorConfig,
     PageContext,
     _ensure_pymupdf,
+    count_words,
     pymupdf,
 )
 from .raster import (
@@ -216,7 +217,9 @@ def _is_label_row(tb, cfg: DetectorConfig = DEFAULT_CONFIG) -> bool:
     return (
         bool(ws)
         and len(ws) <= cfg.label_row_max_words
+        and count_words(tb.text) <= cfg.label_row_max_words
         and tb.rows <= cfg.label_row_max_rows
+        and not tb.text.rstrip().endswith(("。", "！", "？", "；"))
         and all(
             len(w) <= cfg.label_row_max_word_len or _NUMBER_TOKEN_RE.fullmatch(w.translate(_SUPERSCRIPTS).strip("()[]"))
             for w in ws
@@ -246,10 +249,15 @@ def _label_lines(ctx: PageContext) -> list[tuple[pymupdf.Rect, bool]]:
     body = heights[len(heights) // 2] if heights else 0.0
 
     def looks_like_label(r: pymupdf.Rect, ws: list[str]) -> bool:
-        if len(ws) > 8 or r.is_empty or r.width > 0.55 * ctx.pw:
+        n_words = count_words(" ".join(ws))
+        if len(ws) > 8 or n_words > 8 or r.is_empty or r.width > 0.55 * ctx.pw:
             return False
         if len(ws) >= 2 and ws[-1].endswith((".", ";", ":", ",")):
             return False  # the tail of a sentence
+        if n_words >= 2 and ws[-1].endswith(("。", "；", "！", "？")):
+            return False  # CJK sentence end
+        if n_words >= 4 and ws[-1].endswith(("，", "、", "：")):
+            return False  # CJK prose clause break
         if ws[-1].endswith("-") and len(ws[-1]) > 1:
             return False  # a hyphenated line break inside running text
         return not _EQUATION_NUMBER_RE.match(ws[-1])  # a display equation: "... (12)"
@@ -517,11 +525,11 @@ def _attach_stroke_labels(
         return
     touch = cfg.stroke_label_touch
     lines: dict[tuple[int, int], pymupdf.Rect] = {}
-    nwords: dict[tuple[int, int], int] = {}
+    line_words: dict[tuple[int, int], list[str]] = {}
     for w in ctx.words:
         key, r = (w[5], w[6]), pymupdf.Rect(w[:4])
         lines[key] = lines[key] | r if key in lines else r
-        nwords[key] = nwords.get(key, 0) + 1
+        line_words.setdefault(key, []).append(w[4])
     captions = [tb.rect for tb in ctx.fig_captions + ctx.tab_captions]
     prose = [tb.rect for tb in ctx.text_blocks if _is_paragraph(tb)]
     # spatial index: grid cell -> lines within `touch` of it (a page can hold thousands of strokes)
@@ -538,7 +546,11 @@ def _attach_stroke_labels(
 
     def has_long_line(tb) -> bool:
         box = tb.rect + (-0.5, -0.5, 0.5, 0.5)
-        return any(nwords[k] > 8 and box.contains((r.tl + r.br) / 2) for k, r in lines.items())
+        return any(
+            (len(line_words[k]) > 8 or count_words(" ".join(line_words[k])) > 8)
+            and box.contains((r.tl + r.br) / 2)
+            for k, r in lines.items()
+        )
 
     g = cfg.stroke_label_max_growth
     for idx, cand in enumerate(candidates):

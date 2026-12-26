@@ -151,6 +151,58 @@ class TestDrawingsMatchPyMuPDF(unittest.TestCase):
         self.assertEqual(len(on_page), 2)
         self.assertEqual(_summary(got), _summary(on_page))
 
+    def test_nonzero_mediabox_origin_matches_pymupdf(self) -> None:
+        import _pymupdf_compat as compat
+        import pymupdf
+
+        # InDesign / print bleed PDFs set MediaBox with a non-zero bottom-left origin (e.g. [36.85 36.85 436.85 436.85]).
+        # Drawings, shadings, and clipped text must stay aligned with PyMuPDF instead of being double-shifted.
+        def setup(doc, page) -> None:
+            doc.xref_set_key(page.xref, "MediaBox", "[36.85 36.85 436.85 436.85]")
+            doc.xref_set_key(page.xref, "CropBox", "[36.85 36.85 436.85 436.85]")
+            fn = doc.get_new_xref()
+            doc.update_object(fn, "<< /FunctionType 2 /Domain [0 1] /C0 [1 1 1] /C1 [0 0 1] /N 1 >>")
+            sh = doc.get_new_xref()
+            doc.update_object(
+                sh,
+                f"<< /ShadingType 2 /ColorSpace /DeviceRGB /Coords [36.85 36.85 436.85 36.85] /Function {fn} 0 R "
+                "/BBox [86.85 96.85 186.85 196.85] >>",
+            )
+            doc.xref_set_key(page.xref, "Resources", f"<< /Shading << /Sh0 {sh} 0 R >> >>")
+
+        content = b"1 0 0 rg 136.85 236.85 60 40 re f /Sh0 sh"
+        path = self._pdf(content, setup)
+        ref, got = self._both(path)
+        self.assertEqual(len(ref), 1)
+        self.assertEqual(_summary(got), _summary(ref))
+
+        with pymupdf.open(str(path)) as ref_doc:
+            ref_sh = [_round(i["bbox"]) for i in ref_doc[0].get_image_info() if i.get("xref") == 0]
+        cdoc = compat.open(str(path))
+        self.addCleanup(cdoc.close)
+        got_sh = [_round(i["bbox"]) for i in cdoc[0].get_image_info() if i.get("xref") == 0]
+        self.assertEqual(got_sh, [(50.0, 240.0, 150.0, 340.0)])
+        if ref_sh:
+            self.assertEqual(got_sh, ref_sh)
+
+        # Fallback pdfplumber-only drawing route (when _extract_drawings_with_clips is unavailable) must also match.
+        cdoc2 = compat.open(str(path))
+        self.addCleanup(cdoc2.close)
+        with mock.patch.object(compat, "_extract_drawings_with_clips", return_value=None):
+            got_fb = cdoc2[0].get_drawings()
+        self.assertEqual([s[:4] for s in _summary(got_fb)], [s[:4] for s in _summary(ref)])
+
+    def test_nonzero_mediabox_with_inner_cropbox_matches_pymupdf(self) -> None:
+        # MediaBox shifted to (40, 50)..(440, 450), CropBox further inset to (90, 110)..(390, 410).
+        def setup(doc, page) -> None:
+            doc.xref_set_key(page.xref, "MediaBox", "[40 50 440 450]")
+            doc.xref_set_key(page.xref, "CropBox", "[90 110 390 410]")
+
+        content = b"0 0 1 rg 140 210 50 40 re f"
+        ref, got = self._both(self._pdf(content, setup))
+        self.assertEqual(len(ref), 1)
+        self.assertEqual(_summary(got), _summary(ref))
+
     def test_shading_is_limited_by_its_bbox(self) -> None:
         import _pymupdf_compat as compat
 
@@ -258,6 +310,23 @@ class TestTextMatchesPyMuPDF(unittest.TestCase):
             doc.update_stream(
                 content,
                 f"q 50 150 100 50 re W n BT /{font} 12 Tf 60 170 Td (Seen) Tj 150 0 Td (Hidden) Tj ET Q".encode(),
+            )
+            page.set_contents(content)
+
+        ref, got = self._page_pair(build)
+        self.assertEqual([w[4] for w in ref.get_text("words")], ["Seen"])
+        self.assertEqual([w[4] for w in got.get_text("words")], ["Seen"])
+
+    def test_text_outside_a_clip_path_on_nonzero_mediabox_is_dropped(self) -> None:
+        def build(doc, page) -> None:
+            font = self._font_name(doc, page)
+            doc.xref_set_key(page.xref, "MediaBox", "[36.85 36.85 436.85 436.85]")
+            doc.xref_set_key(page.xref, "CropBox", "[36.85 36.85 436.85 436.85]")
+            content = doc.get_new_xref()
+            doc.update_object(content, "<< >>")
+            doc.update_stream(
+                content,
+                f"q 86.85 186.85 100 50 re W n BT /{font} 12 Tf 96.85 206.85 Td (Seen) Tj 150 0 Td (Hidden) Tj ET Q".encode(),
             )
             page.set_contents(content)
 

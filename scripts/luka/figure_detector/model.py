@@ -7,7 +7,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from cjk_text import CJK_CHARS_PER_WORD, CJK_RX
+from cjk_text import CJK_CHARS_PER_WORD, CJK_FILENAME_CHARS, CJK_RX
 from image_ops import ensure_pymupdf
 
 
@@ -196,7 +196,7 @@ def _wrap_optional_brackets(body: str) -> str:
 _CJK_NUM_SEQ = r"[0-9０-９]+(?:\s*[.\-．－–—−·・][0-9０-９]+)*[a-zA-Z]?"
 _CJK_ALPHA_NUM = rf"[A-Z][.\-．－–—−]?{_CJK_NUM_SEQ}"
 _CJK_ROMAN_NUM = (
-    r"(?:[Ⅰ-Ⅻⅰ-ⅻ]+|(?:X?I{1,3}|X?IV|X?VI{0,3}|IX|X)(?![A-Za-z]))"
+    r"(?:[Ⅰ-Ⅻⅰ-ⅻ]+|(?:(?i:x?i{1,3}|x?iv|x?vi{0,3}|ix|x))(?![A-Za-z]))"
     rf"(?:\s*[.\-．－–—−·・]\s*{_CJK_NUM_SEQ})?"
 )
 _ZH_CAPTION_ID = (
@@ -221,12 +221,17 @@ _ZH_TAB_CAPTION_RE = re.compile(_wrap_optional_brackets(_ZH_TAB_BODY))
 # Running prose citing a figure or table in Chinese ("图1所示", "图2中可以看出", "表3表明", "图1和图2")
 # or Japanese ("図1は、…", "表1の推計結果", "図3によると", "図10のように", "図5同様に").
 _ZH_PROSE_AFTER_NUM_RE = re.compile(
-    r"^(?:\s*(?:所示|显示|顯示|表明|说明|說明|可见|可見|可以看出|给出|給出|列出|展示|反映|描述|对比|對比|比较|比較)"
-    r"|(?:中|为|為|是|和|与|與|及|或|的|、|，|,|。|；)"
+    r"^(?:\s*[）\)\]］】》〉]"
+    r"|\s*(?:所示|显示|顯示|表明|说明|說明|可见|可見|可以看出|给出|給出|列出|展示|反映|描述|对比|對比|比较|比較"
+    r"|统计[了出着]|統計[了出着]|归纳[了出着]|歸納[了出着]|总结[了出着]|總結[了出着]|汇总[了出着]|匯總[了出着]"
+    r"|绘制[了出着]|繪製[了出着]|描绘[了出着]|描繪[了出着]|呈现[了出着]|呈現[了出着]|揭示[了出着]|记录[了出着]|記錄[了出着]"
+    r"|报告[了出着]|報告[了出着])"
+    r"|(?:中|为|為|是|和|与|與|及|或|的|、|，|,|。|；|;)"
     r"|(?:は|が|を|に|の|で|と|も|へ|から|より|まで)"
     r"|\s*(?:は[、，,\s]|では|には|とは|への|での|との|において|における|によると|によれば"
     r"|に対して|について|に関して|のように|の様に|と同様に|同様に|に示す|を示す|に示|を示"
-    r"|参照|を見|の通り|のとおり|および|及び|と図|と表))"
+    r"|参照|を見|の通り|のとおり|および|及び|と図|と表)"
+    r"|\s+(?:(?:に|を|が|の|で|へ)(?=[㐀-䶿一-鿿ァ-ヺA-Za-z])|は(?=[㐀-䶿一-鿿ァ-ヺ])))"
 )
 # Korean captions: 그림 1, <그림 1>, [그림 3-1], [그림 I - 1], 표 1, <표 2-1>, <표 II - 1>, 표 ⅰ - 1, 도표 1, 사진 1, 부도/부표.
 _KO_CAPTION_ID = (
@@ -238,8 +243,28 @@ _KO_TAB_CAPTION_RE = re.compile(_wrap_optional_brackets(rf"(?:표|부표){_KO_CA
 # Korean postpositional particles (조사) attach directly with no space; after whitespace only multi-char
 # prose-reference cues disqualify a caption so titles starting with 가/의/이/로 (e.g. "<표 3-1> 가격제도") pass.
 _KO_PROSE_AFTER_NUM_RE = re.compile(
-    r"^(?:(?:은|는|이|가|을|를|의|에|에서|으로|로|과|와|도|만|부터|까지|처럼|보다|이나|나|이며|며|이고|고|인지|은지|는지)"
+    r"^(?:\s*[）\)\]］】》〉]"
+    r"|(?:은|는|이|가|을|를|의|에|에서|으로|로|과|와|도|만|부터|까지|처럼|보다|이나|나|이며|며|이고|고|인지|은지|는지)"
     r"|[,，。]\s*$|[,，]\s+\S"
+    r"|\s+(?:및|참조(?:\s|$|\.)|과\s*같|와\s*같|을\s*보|를\s*보|에서\s*볼|에\s*나타|에\s*따르면|에\s*제시))"
+)
+# CJK prose immediately following an English label ("Fig. 12 に移動の軌跡を…", "Fig. 1은 …", "Fig. 2显示…").
+# Single-char spaced particles only match before Kanji/Katakana/punctuation so Japanese titles like
+# "Fig. 1 はりの曲げ応力分布" or "Fig. 1 より高い精度" and Chinese "Fig. 1 中国经济" still pass.
+_CJK_PROSE_AFTER_EN_LABEL_RE = re.compile(
+    r"^(?:\s*[）\]］】》〉]"
+    r"|\s*(?:所示|显示|顯示|表明|说明|說明|可见|可見|可以看出|给出|給出|列出|展示|反映|描述|对比|對比|比较|比較"
+    r"|统计[了出着]|統計[了出着]|归纳[了出着]|歸納[了出着]|总结[了出着]|總結[了出着]|汇总[了出着]|匯總[了出着]"
+    r"|绘制[了出着]|繪製[了出着]|描绘[了出着]|描繪[了出着]|呈现[了出着]|呈現[了出着]|揭示[了出着]|记录[了出着]|記錄[了出着]"
+    r"|报告[了出着]|報告[了出着])"
+    r"|(?:中|为|為|是|和|与|與|及|或|的|、|，|。|；)"
+    r"|(?:は|が|を|に|の|で|と|も|へ|から|より|まで)"
+    r"|\s+(?:(?:に|を|が|の|で|へ)(?=[㐀-䶿一-鿿ァ-ヺ])"
+    r"|は(?=[、，,\s㐀-䶿一-鿿ァ-ヺ])"
+    r"|では|には|とは|への|での|との|において|における|によると|によれば|より得られ|より分か|より明ら"
+    r"|に対して|について|に関して|のように|の様に|と同様に|同様に|に示す|を示す|に示|を示"
+    r"|参照|を見|の通り|のとおり|および|及び)"
+    r"|(?:은|는|이|가|을|를|의|에|에서|으로|로|과|와|도|만|부터|까지|처럼|보다|이나|나|이며|며|이고|고|인지|은지|는지)"
     r"|\s+(?:및|참조(?:\s|$|\.)|과\s*같|와\s*같|을\s*보|를\s*보|에서\s*볼|에\s*나타|에\s*따르면|에\s*제시))"
 )
 _PROSE_AFTER_NUM_RE = re.compile(
@@ -266,13 +291,22 @@ _INLINE_REF_AFTER_NUM_RE = re.compile(
     r"^(?:\s*[\)\]]|\s+(?:and|or)\s+(?i:fig(?:ure)?s?\.?|tables?\.?|tabs?\.?)\b|"
     r"\s+(?:for|as|to|in|on|at|with|by|from)\s+(?:a|an|the|this|more|further|details?|comparison|illustration|explanation)\b)"
 )
-_SUBPANEL_LABEL_RE = re.compile(r"^(?:\([a-zA-Z0-9]{1,2}\)|[a-zA-Z]\)\s)")
+_SUBPANEL_LABEL_RE = re.compile(
+    r"^(?:[（(][a-zA-Z0-9０-９]{1,2}[）)]|[a-zA-Z]\)\s|[①-⑳])"
+)
 _NUMERIC_TOKEN_RE = re.compile(r"^[($€£¥+\-−±≈~<>≤≥]?\d[\d,./:%×x^eE+\-–—]*[)%°]?$|^(?:n/a|na|-|—|–)$", re.IGNORECASE)
 _TICK_TOKEN_RE = re.compile(
-    r"^[($€£¥+\-−±]?\d[\d,./:%^eE+\-]*[)%°]?$|^\([a-zA-Z0-9]{1,2}\)$|^[xyztrfkpqvnmXYZT]$"
+    r"^[($€£¥+\-−±]?\d[\d,./:%^eE+\-]*[)%°]?$"
+    r"|^\d+(?:[.,]\d+)?(?:年(?:\d+月)?|年度|月|日|四半期|期|[億万千百]?円|万人|人|件|社|台|％|倍|ポイント|Tbps|Gbps|Mbps|ppm|℃|년(?:\d+월)?|월|일|원|명|건)$"
+    r"|^\([a-zA-Z0-9]{1,2}\)$|^[xyztrfkpqvnmXYZT]$"
 )
 _SECTION_HEADING_RE = re.compile(
-    r"^(?:(?:\d+(?:\.\d+)*\.?|[IVXLCDM]+\.)\s+[A-Z][a-zA-Z]{2,}|(?:Abstract|Introduction|Conclusion|References|Appendix|Methods|Results|Discussion)\b)"
+    r"^(?:(?:\d+(?:\.\d+)*\.?|[IVXLCDM]+\.)\s+[A-Z][a-zA-Z]{2,}"
+    rf"|\d+\.\d+\.\d+(?:\.\d+)*\.?\s+[{CJK_FILENAME_CHARS}]"
+    r"|第\s*[0-9０-９一二三四五六七八九十百]+\s*[章節节編部篇]"
+    r"|[一二三四五六七八九十]{1,3}、\s*\S{3,}"
+    r"|(?:摘要|引言|前言|绪论|结论|参考文献|致谢|附录|はじめに|おわりに|まとめ|付録|要旨|서론|결론|참고문헌|부록|요약)(?:\s|$)"
+    r"|(?:Abstract|Introduction|Conclusion|References|Appendix|Methods|Results|Discussion)\b)"
 )
 
 
@@ -306,7 +340,7 @@ class TextBlock:
 
     def __post_init__(self) -> None:
         if self.word_count == 0 and self.text:
-            self.word_count = len(self.text.split())
+            self.word_count = count_words(self.text)
         if self.rows == 0 and self.text:
             self.rows = len(self.text.splitlines())
 
