@@ -21,6 +21,14 @@ from .text import (
 )
 
 
+def _is_inner_caption(rect: pymupdf.Rect, cr: pymupdf.Rect) -> bool:
+    """Return True when `cr` sits inside the top or bottom banner of a framed figure/table card `rect`."""
+    if (rect & cr).get_area() < 0.65 * max(1.0, cr.get_area()):
+        return False
+    band = max(48.0, 0.30 * rect.height)
+    return cr.y0 <= rect.y0 + band or cr.y1 >= rect.y1 - band
+
+
 def _match_caption_scored(
     rect: pymupdf.Rect,
     fig_captions: list[TextBlock],
@@ -38,6 +46,13 @@ def _match_caption_scored(
         if excluded and idx in excluded:
             continue
         cr = cap.rect
+        if _is_inner_caption(rect, cr):
+            dist = min(abs(cr.y0 - rect.y0), abs(rect.y1 - cr.y1)) * 0.1
+            if dist < best_dist:
+                best_dist = dist
+                best_idx = idx
+                best_side = "inner"
+            continue
         h_ov = _horiz_overlap(rect, cr)
         min_ov = min(28.0, 0.30 * min(rect.width, cr.width))
         needs_axis_bridge = False

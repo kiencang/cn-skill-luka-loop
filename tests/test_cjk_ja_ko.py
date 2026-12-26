@@ -312,6 +312,34 @@ class TestJapaneseAndKoreanPageDetection(unittest.TestCase):
         self.assertIsNotNone(lower.caption_idx)
         self.assertIn("第１－１－２図", ctx.fig_captions[lower.caption_idx].text)
 
+    def test_side_by_side_framed_cards_keep_their_own_inner_captions(self) -> None:
+        doc = pymupdf.open()
+        page = doc.new_page(width=595, height=842)
+        for x0, x1, label in (
+            (63, 290, "図表Ⅰ-1-2-7 生成AIサービス利用経験（国別）"),
+            (308, 535, "図表Ⅰ-1-2-8 生成AIサービス利用経験（年代別、日本）"),
+        ):
+            shape = page.new_shape()
+            shape.draw_rect(pymupdf.Rect(x0, 192, x1, 405))
+            for k in range(4):
+                shape.draw_rect(pymupdf.Rect(x0 + 30 + k * 40, 320 - k * 15, x0 + 52 + k * 40, 360))
+            shape.draw_line((x0 + 20, 360), (x1 - 20, 360))
+            shape.finish(color=(0, 0, 0), fill=(0.25, 0.5, 0.8))
+            shape.commit()
+            page.insert_text((x0 + 8, 208), label, fontname="japan", fontsize=8.5)
+
+        ctx, candidates, _ = _run_page_pipeline(page)
+        doc.close()
+        self.assertEqual(len(candidates), 2, [c.rect for c in candidates])
+        candidates.sort(key=lambda c: c.rect.x0)
+        left, right = candidates
+        self.assertIsNotNone(left.caption_idx)
+        self.assertIsNotNone(right.caption_idx)
+        self.assertEqual(left.caption_side, "inner")
+        self.assertEqual(right.caption_side, "inner")
+        self.assertIn("図表Ⅰ-1-2-7", ctx.fig_captions[left.caption_idx].text)
+        self.assertIn("図表Ⅰ-1-2-8", ctx.fig_captions[right.caption_idx].text)
+
 
 class TestCjkFilenamesSlugsAndManifest(unittest.TestCase):
     def test_strip_latin_diacritics_preserves_kana_dakuten_and_hangul(self) -> None:

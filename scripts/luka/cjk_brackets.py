@@ -14,11 +14,17 @@ from __future__ import annotations
 import re
 from html.parser import HTMLParser
 
-from cjk_text import CJK_RX  # Han, kana and hangul: a bracket around any of them is kept on purpose
+from cjk_text import CJK_CHARS, CJK_RX  # Han, kana and hangul: a bracket around any of them is kept on purpose
 
 _PAGE_ID_RX = re.compile(r"^pdf-page-\d+$")
 _SKIP_TAGS = frozenset({"script", "style", "pre", "code", "textarea"})
 _LETTER_RX = re.compile(r"[^\W\d_]")
+_VI_ACCENT_RX = re.compile(
+    r"[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ"
+    r"ÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]"
+)
+_CJK_BEFORE_BRACKET_RX = re.compile(rf"[{CJK_CHARS}][A-Za-z0-9._\-/]*$")
+_CJK_AFTER_BRACKET_RX = re.compile(rf"^[A-Za-z0-9._\-/]*[{CJK_CHARS}]")
 _PAIRS = (("《", "》"), ("「", "」"), ("『", "』"))
 _PAIR_RXS = tuple(re.compile(re.escape(o) + r"([^" + re.escape(o + c) + r"]{1,200})" + re.escape(c)) for o, c in _PAIRS)
 _SAMPLE_LIMIT = 8
@@ -51,6 +57,16 @@ class _PageTextScanner(HTMLParser):
             self.pages.setdefault(self._page, []).append(data)
 
 
+def _is_nested_in_cjk_text(text: str, start: int, end: int, inner: str) -> bool:
+    """True when an ASCII/Latin name inside CJK brackets sits directly inside verbatim CJK text
+    (e.g. `OpenAI「Operator」を発表` or `生成AI「tsuzumi」等`), never Vietnamese prose."""
+    if _VI_ACCENT_RX.search(inner):
+        return False
+    before = text[max(0, start - 24) : start]
+    after = text[end : end + 24]
+    return bool(_CJK_BEFORE_BRACKET_RX.search(before) or _CJK_AFTER_BRACKET_RX.match(after))
+
+
 def find_unconverted_cjk_brackets(html_text: str) -> list[tuple[str, str]]:
     """Return `(page id, bracketed text)` for every `《》` / `「」` / `『』` pair around text with no CJK character."""
     scanner = _PageTextScanner()
@@ -63,6 +79,8 @@ def find_unconverted_cjk_brackets(html_text: str) -> list[tuple[str, str]]:
             for m in rx.finditer(text):
                 inner = m.group(1)
                 if _LETTER_RX.search(inner) and not CJK_RX.search(inner):
+                    if _is_nested_in_cjk_text(text, m.start(), m.end(), inner):
+                        continue
                     hits.append((page, m.group(0)))
     return hits
 

@@ -46,6 +46,23 @@ class FindUnconvertedBracketsTests(unittest.TestCase):
         )
         self.assertEqual(find_unconverted_cjk_brackets(html), [])
 
+    def test_nested_latin_brand_inside_verbatim_cjk_title_passes_while_vietnamese_fails(self) -> None:
+        ok_html = _doc(
+            "<p>日経クロステック「OpenAIがAIエージェント「Operator」を発表、独自ブラウザーで実施」</p>"
+            "<p>「Osaka Metro御堂筋線梅田駅で案内ロボット「ugo」と生成AI「tsuzumi」等を使用した社会実験」</p>"
+            "<p>『スーパーコンピュータ「富岳」で学習した大規模言語モデル「Fugaku-LLM」を公開』</p>"
+        )
+        self.assertEqual(find_unconverted_cjk_brackets(ok_html), [])
+
+        bad_html = _doc(
+            "<p>Mô hình 「Operator」 của OpenAI vừa ra mắt.</p>"
+            "<p>Tạp chí 《Journal》 (《期刊》) và chữ 熱 「nhiệt」 hay 熱 「heat」.</p>"
+        )
+        self.assertEqual(
+            [t for _, t in find_unconverted_cjk_brackets(bad_html)],
+            ["《Journal》", "「Operator」", "「nhiệt」", "「heat」"],
+        )
+
     def test_code_style_script_and_comments_are_skipped(self) -> None:
         html = (
             '<!DOCTYPE html><html><head><title>《Tiêu đề》</title><style>.x::before { content: "《a》"; }</style></head>'

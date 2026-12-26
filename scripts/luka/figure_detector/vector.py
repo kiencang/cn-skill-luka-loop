@@ -308,19 +308,14 @@ class _ClusterFeatures:
         cap_idx, cap_side, _ = _match_caption_scored(
             self.rect, self.ctx.fig_captions, self.ctx.text_blocks, cfg=self.cfg
         )
-        if cap_idx is not None and cap_side != "side":
-            return True
-        if any(
+        if cap_idx is None or cap_side == "side":
+            return False
+        if cap_side == "inner" and any(
             (self.rect & tc.rect).get_area() >= 0.65 * max(1.0, tc.rect.get_area())
             for tc in self.ctx.tab_captions
         ):
             return False
-        band = max(48.0, 0.30 * self.rect.height)
-        return any(
-            (self.rect & fc.rect).get_area() >= 0.65 * max(1.0, fc.rect.get_area())
-            and (fc.rect.y0 <= self.rect.y0 + band or fc.rect.y1 >= self.rect.y1 - band)
-            for fc in self.ctx.fig_captions
-        )
+        return True
 
     @cached_property
     def has_tab_cap(self) -> bool:

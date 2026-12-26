@@ -46,6 +46,16 @@ def _resolve_caption_conflicts(
         if len(idxs) < 2:
             continue
 
+        # Rule 0: A framed figure card that encloses its own caption inside its border always beats external claims.
+        inner_claimants = [i for i in idxs if candidates[i].caption_side == "inner"]
+        if inner_claimants and len(inner_claimants) < len(idxs):
+            for i in idxs:
+                if i not in inner_claimants:
+                    losing_side.setdefault(i, set()).add(cap_idx)
+            idxs = inner_claimants
+            if len(idxs) < 2:
+                continue
+
         # Rule A: Direct vertical caption ownership (below/above) always beats weak side-caption matches.
         vert_claimants = [i for i in idxs if candidates[i].caption_side in ("below", "above")]
         side_claimants = [i for i in idxs if candidates[i].caption_side == "side"]
@@ -121,7 +131,7 @@ def _propagate_captions(
             if a.caption_idx is not None:
                 continue
             for j, b in enumerate(candidates):
-                if i == j or b.caption_idx is None or b.caption_side == "side":
+                if i == j or b.caption_idx is None or b.caption_side in ("side", "inner"):
                     continue
                 cap = ctx.fig_captions[b.caption_idx].rect
                 if not _same_side_of_caption(a.rect, b.rect, cap):
