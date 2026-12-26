@@ -2,6 +2,14 @@
 
 Phiên bản hiện tại của Skill ghi trong tệp [version.txt](./version.txt). Bản phát hành đầy đủ xem tại [GitHub Releases](https://github.com/kiencang/cjk-skill-luka-loop/releases).
 
+## [0.3.3] - 2026-12-26
+- **Nâng độ chính xác chia sách cho tài liệu tiếng Trung (giản thể & phồn thể) và sách scan có sẵn mục lục:**
+  - **Sách scan có sẵn Bookmark chương nay được chia đúng theo chương** thay vì cắt đều từng đoạn 35 trang (rất hữu ích cho sách scan cổ hoặc sách chữ dọc đã được người số hóa gắn sẵn mục lục chương); các sách scan chỉ có bookmark đánh số từng trang (`1, 2, 3…`) hoặc không có bookmark vẫn tự chia đều an toàn tối đa 35 trang mỗi phần.
+  - **Lọc sạch bookmark rác từ Word/InDesign:** tự loại bỏ các bookmark chú thích hình, bảng, hộp chuyên mục (`图`, `表`, `专栏`, `Figure`, `Table`, `Box`…) xen lẫn giữa các chương thật để không xé vụn chương, đồng thời loại bỏ cụm bookmark "ma" sinh ra từ chính các dòng trên trang Mục lục ở đầu sách.
+  - **Chống nhận nhầm bảng nhỏ làm mục lục & phát hiện mục lục bị lỗi mã font (ToUnicode CMap):** sách không có mục lục sẽ không còn bị nhận nhầm một bảng số liệu nhỏ trong thân bài làm mục lục in; với PDF phồn thể/CJK bị lỗi ánh xạ font khiến chữ trích xuất trộn nhiều ký tự ngoại lai, công cụ tự gắn cờ cảnh báo để Agent xuất ảnh trang mục lục và đọc trực tiếp bằng mắt.
+  - **Chia chương dài và phân loại đầu/cuối sách chính xác hơn:** chương dài trên 100 trang có mục con dồn ở đầu chương vẫn tự quét tiêu đề bên trong để cắt đúng đầu mục thay vì cắt giữa bảng; nhận diện đầy đủ hơn các phần đầu/cuối sách tiếng Trung (`《...》总前言`, `丛书序`, `推荐语`, `院長序`, `局長序言`, `6 附錄`, `第 16 章 附录`, `附表`, `版權頁`, `封底`).
+  - Kiểm chứng trên 36 tài liệu tiếng Trung dày (21 sách born-digital giản/phồn thể hơn 6.000 trang, 5 báo cáo dài, 10 sách scan) và đối chiếu lại toàn bộ 60 cuốn Nhật–Hàn (18.258 trang): khắc phục trọn vẹn các ca lệch cắt và 0 hồi quy.
+
 ## [0.3.2] - 2026-12-26
 - **Nâng độ chính xác khi chia sách lớn tiếng Nhật và tiếng Hàn thành các chương:**
   - **Nhận diện mục lục in sạch và chắc hơn:** không còn nhận nhầm bảng số liệu thương mại/thống kê không có mục lục thành trang mục lục; loại bỏ bảng danh mục chuyên mục và hộp trích dẫn (`コラム目次`, `コラム索引`, `글상자 차례`); lọc sạch dải chữ chỉ mục dọc chạy ngoài mép trang ở sách trắng Nhật; nhận thêm trang cuối mục lục dùng dấu gạch dưới (`참고문헌_127`, `부록_139`); và không còn cảnh báo nhầm trang danh mục bảng tiếng Hàn dùng đường chấm dẫn của HWP là trang lỗi chữ.
