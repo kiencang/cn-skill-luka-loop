@@ -2,6 +2,9 @@
 
 Phiên bản hiện tại của Skill ghi trong tệp [version.txt](./version.txt). Bản phát hành đầy đủ xem tại [GitHub Releases](https://github.com/kiencang/cjk-skill-luka-loop/releases).
 
+## [0.3.4] - 2026-12-26
+- Chuẩn hóa cách diễn đạt mục tên người, địa danh và ví dụ chữ đa âm trong hướng dẫn dịch tiếng Trung (`si_translation_zh.md`) theo hướng trung lập về ngôn ngữ học; các quy tắc kỹ thuật dịch thuật không thay đổi.
+
 ## [0.3.3] - 2026-12-26
 - **Nâng độ chính xác chia sách cho tài liệu tiếng Trung (giản thể & phồn thể) và sách scan có sẵn mục lục:**
   - **Sách scan có sẵn Bookmark chương nay được chia đúng theo chương** thay vì cắt đều từng đoạn 35 trang (rất hữu ích cho sách scan cổ hoặc sách chữ dọc đã được người số hóa gắn sẵn mục lục chương); các sách scan chỉ có bookmark đánh số từng trang (`1, 2, 3…`) hoặc không có bookmark vẫn tự chia đều an toàn tối đa 35 trang mỗi phần.
